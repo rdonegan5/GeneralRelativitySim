@@ -1,0 +1,17 @@
+{
+  "name": "general-relativity-sim",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A Schwarzschild black hole in the browser: exact light bending, precessing orbits, time dilation, the rubber-sheet geometry and gravitational waves. Static page for GitHub Pages.",
+  "homepage": "https://rdonegan5.github.io/GeneralRelativitySim/",
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.mjs --open",
+    "serve": "node scripts/serve.mjs",
+    "test": "node --test",
+    "stamp": "node scripts/bump-version.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "General Relativity Simulator",
+  "short_name": "GR Sim",
+  "description": "A black hole you can play with: light bending, orbits, time dilation, curved space and gravitational waves.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#05060a",
+  "theme_color": "#05060a",
+  "icons": [
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

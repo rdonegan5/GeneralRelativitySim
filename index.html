@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#05060a" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="GR Sim" />
+    <title>General Relativity Simulator: a black hole you can play with</title>
+    <meta name="description" content="Bend light around a black hole, launch a precessing orbit, watch clocks slow down, see the rubber-sheet geometry and gravitational waves from an inspiralling binary. Exact where it can be, labelled where it is not." />
+    <link rel="stylesheet" href="style.css?v=202612220455" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="favicon.svg?v=202612220455" type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="brand">
+      <img src="favicon.svg?v=202612220455" alt="" width="34" height="34" />
+      <div>
+        <h1>General Relativity Simulator</h1>
+        <p>A Schwarzschild black hole: exact where it can be, labelled where it is not.</p>
+      </div>
+      <a class="jump" href="#numbers">Numbers &amp; equations</a>
+    </header>
+
+    <main class="layout">
+      <section class="view card" aria-label="Black hole view">
+        <div class="stage" id="stage">
+          <canvas id="sky" aria-label="Ray-traced black hole. Drag to look around, pinch or scroll to move closer."></canvas>
+          <div class="hud" id="hud"></div>
+          <p class="hint" id="hint">Drag to look around · pinch or scroll to move in and out</p>
+          <p class="nogl" id="nogl" hidden>This browser has no WebGL2, so the black hole view can't draw. The panels on the side still work.</p>
+        </div>
+        <div class="controls">
+          <label class="mass">
+            <span>Mass <b id="massOut">10 M☉</b></span>
+            <input id="mass" type="range" min="0" max="1000" value="500" aria-label="Black hole mass" />
+          </label>
+          <div class="row">
+            <label class="check"><input id="disk" type="checkbox" checked /> Accretion disk</label>
+            <label class="check"><input id="grid" type="checkbox" /> Grid sky</label>
+            <label class="sel">Quality
+              <select id="quality">
+                <option value="low">Low (fast)</option>
+                <option value="med" selected>Medium</option>
+                <option value="high">High</option>
+              </select>
+            </label>
+          </div>
+          <p class="honest"><b>Exact:</b> Schwarzschild light paths, the shadow and photon ring, the camera's view as a hovering observer, the disk's Doppler + gravitational colour shift.
+            <b>Approximate:</b> bending beyond 60 rs uses the first-order formula; the disk's brightness pattern is artistic; stars are drawn as tiny discs, so lensing smears them into arcs (real stars stay points and brighten); no spin (Kerr).</p>
+        </div>
+      </section>
+
+      <section class="side card" aria-label="Effects">
+        <nav class="tabs" role="tablist">
+          <button role="tab" data-tab="orbit" aria-selected="true">Orbit</button>
+          <button role="tab" data-tab="clock">Clocks</button>
+          <button role="tab" data-tab="sheet"><span class="long">Rubber </span>sheet</button>
+          <button role="tab" data-tab="waves">Waves</button>
+        </nav>
+
+        <div class="panel" data-panel="orbit">
+          <canvas id="orbitCanvas" class="pane" aria-label="Orbit seen from above. Press and drag to launch a particle."></canvas>
+          <div class="row">
+            <label class="sel">Preset
+              <select id="preset">
+                <option value="rosette">Rosette (p = 12 rs, e = 0.5)</option>
+                <option value="weak">Weak field (p = 50 rs, e = 0.4)</option>
+                <option value="whirl">Zoom-whirl (p = 3.8 rs, e = 0.6)</option>
+                <option value="isco">Circular at the ISCO (3 rs)</option>
+                <option value="plunge">Plunge</option>
+              </select>
+            </label>
+            <button id="relaunch" class="btn">Restart</button>
+          </div>
+          <div class="row">
+            <label class="sel grow">Speed <input id="orbitSpeed" type="range" min="0" max="100" value="45" /></label>
+            <label class="check"><input id="properTime" type="checkbox" /> Run on the particle's clock</label>
+          </div>
+          <p class="readout" id="orbitOut"></p>
+          <p class="honest">Press and drag on the orbit view to launch your own particle (arrow = its speed, as a hovering observer measures it).
+            <b>Exact:</b> the geodesic (RK4, adaptive step), so the precession is the real one. <b>Approximate:</b> a test particle: it has no mass and gives off no waves.</p>
+        </div>
+
+        <div class="panel" data-panel="clock" hidden>
+          <canvas id="clockCanvas" class="pane" aria-label="Three clocks: far away, hovering, and riding the particle"></canvas>
+          <div class="row">
+            <label class="check"><input id="clockFollow" type="checkbox" checked /> Hovering clock follows the particle's radius</label>
+          </div>
+          <label class="sel grow" id="clockRLabel">Hovering at <b id="clockROut"></b>
+            <input id="clockR" type="range" min="0" max="1000" value="300" disabled />
+          </label>
+          <p class="readout" id="clockOut"></p>
+          <p class="honest"><b>Exact:</b> a hovering clock ticks at √(1 − rs/r) of a far one; the particle's own clock at (1 − rs/r)/E. Each clock face glows green (530 nm) and is drawn in the colour a far observer would see.
+            <b>Approximate:</b> the particle clock's Doppler colour (it depends on where you look from) is left out.</p>
+        </div>
+
+        <div class="panel" data-panel="sheet" hidden>
+          <canvas id="sheetCanvas" class="pane" aria-label="Flamm's paraboloid: the curved space around the hole"></canvas>
+          <p class="readout" id="sheetOut"></p>
+          <p class="honest"><b>Exact:</b> Flamm's paraboloid, z = 2√(rs(r − rs)): distances measured along this surface are the real distances in the hole's equatorial plane at one moment.
+            <b>Not:</b> the height means nothing physical, it isn't "gravity pulling down", and time is left out, which is where most of gravity lives (that is the clock panel).</p>
+        </div>
+
+        <div class="panel" data-panel="waves" hidden>
+          <canvas id="wavesCanvas" class="pane" aria-label="Gravitational waves around an inspiralling binary"></canvas>
+          <div class="row">
+            <label class="sel grow">Mass ratio <b id="qOut">1 : 1</b> <input id="q" type="range" min="10" max="100" value="100" /></label>
+            <button id="wavesRestart" class="btn">Restart</button>
+          </div>
+          <div class="row">
+            <label class="sel grow">Speed <input id="wavesSpeed" type="range" min="0" max="100" value="50" /></label>
+          </div>
+          <p class="readout" id="wavesOut"></p>
+          <p class="honest"><b>Approximate (on purpose):</b> Newtonian circular orbits shrinking by quadrupole radiation (Peters 1964); the map shows h₊ in the orbit's plane, falling off as 1/r and saturated near the middle; it stops at the ISCO (6 GM/c²). Merger and ringdown need numerical relativity and are not modelled. Wiggles of the ring are exaggerated about 10²⁰ times.</p>
+        </div>
+      </section>
+    </main>
+
+    <details class="card numbers" id="numbers">
+      <summary>Numbers &amp; equations</summary>
+      <div class="live" id="live"></div>
+      <div class="eqs">
+        <h3>Units</h3>
+        <p>Inside the simulator G = c = 1. Lengths are in units of the Schwarzschild radius r<sub>s</sub> = 2GM/c² (2.95 km per solar mass), times in GM/c³ (4.93 µs per solar mass).</p>
+
+        <h3>The metric</h3>
+        <p class="eq">ds² = −(1 − r<sub>s</sub>/r) c²dt² + dr²/(1 − r<sub>s</sub>/r) + r²(dθ² + sin²θ dφ²)</p>
+        <p>Everything here comes from this one line: a single, non-spinning, uncharged mass in empty space.</p>
+
+        <h3>Light (the black hole view)</h3>
+        <p class="eq">d²u/dφ² + u = 3GMu²/c² &nbsp;(u = 1/r)</p>
+        <p>Written per pixel as x″ = −(3/2) h² x / r⁵ with h = |x × x′| (r<sub>s</sub> = 1), integrated with leapfrog, step 0.03–0.09 · r by quality, up to 600 steps. Beyond 60 r<sub>s</sub> the remaining bend is added from the first-order solution of the same equation. Shadow edge: b = (3√3/2) r<sub>s</sub> ≈ 2.598 r<sub>s</sub>; photon sphere r = 1.5 r<sub>s</sub>. Weak-field deflection: α ≈ 4GM/(c²b).</p>
+        <p>The camera hovers (a static observer): it sees each ray at an angle with tan α = √(1 − r<sub>s</sub>/r) · tan β, where β is the angle in Schwarzschild coordinates.</p>
+        <p>Disk colour shift (gas on circular orbits, Cunningham 1975): g = √(1 − 3GM/(c²r)) / (1 − Ω λ) / √(1 − r<sub>s</sub>/r<sub>cam</sub>), Ω = √(GM/r³), λ = photon's L<sub>z</sub>/E. Brightness ∝ g⁴.</p>
+
+        <h3>Orbits</h3>
+        <p class="eq">(dr/dτ)² = E² − (1 − r<sub>s</sub>/r)(1 + L²/r²), &nbsp; dφ/dτ = L/r², &nbsp; dt/dτ = E/(1 − r<sub>s</sub>/r)</p>
+        <p>Integrated with RK4 in proper time τ, step 0.004 · r<sup>1.5</sup>/√M (shrunk near the horizon). Precession per orbit, first order: Δφ ≈ 6πGM/(c²a(1 − e²)); exact: an elliptic integral between the turning points. Mercury: 43″ per century. Innermost stable circular orbit (ISCO): r = 3 r<sub>s</sub>.</p>
+
+        <h3>Time dilation</h3>
+        <p class="eq">dτ/dt = √(1 − r<sub>s</sub>/r) (hovering) &nbsp; · &nbsp; √(1 − 3GM/(c²r)) (circular orbit)</p>
+        <p>Light sent out at r arrives far away stretched by the same factor: λ<sub>far</sub> = λ / √(1 − r<sub>s</sub>/r).</p>
+
+        <h3>Rubber sheet</h3>
+        <p class="eq">z(r) = 2√(r<sub>s</sub>(r − r<sub>s</sub>))</p>
+
+        <h3>Gravitational waves</h3>
+        <p class="eq">da/dt = −(64/5) G³ m₁m₂(m₁+m₂) / (c⁵a³), &nbsp; h = 4 (GM<sub>c</sub>)<sup>5/3</sup> (πf)<sup>2/3</sup> / (c⁴D)</p>
+        <p>Chirp mass M<sub>c</sub> = (m₁m₂)<sup>3/5</sup>/(m₁+m₂)<sup>1/5</sup>; wave frequency f = 2 × orbital; time left t = (5/256) c⁵a⁴ / (G³m₁m₂M).</p>
+
+        <h3>What is left out</h3>
+        <ul>
+          <li>Spin (Kerr) and charge. A real black hole almost always spins.</li>
+          <li>The second mass bending light, and the waves' own lensing.</li>
+          <li>Starlight blueshift and beaming at the hovering camera (it would brighten the sky as you get close).</li>
+          <li>Merger and ringdown of the binary (that needs numerical relativity).</li>
+          <li>Any matter's own gravity: the particle and the disk are test matter.</li>
+        </ul>
+        <p class="small">The light tracer, the orbit integrator and the formulas are checked by tests against the exact integrals and the textbook limits (<code>npm test</code>). Source: <a href="https://github.com/rdonegan5/GeneralRelativitySim">github.com/rdonegan5/GeneralRelativitySim</a>.</p>
+      </div>
+    </details>
+
+    <script type="module" src="src/app.js?v=202612220455"></script>
+  </body>
+</html>
