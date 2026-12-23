@@ -8,12 +8,21 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const version = process.argv[2] || new Date().toISOString().replace(/[-:T]/g, '').slice(0, 12);
-const files = ['index.html', ...readdirSync(join(root, 'src')).filter((f) => f.endsWith('.js')).map((f) => join('src', f))];
+const files = [
+  'index.html',
+  'learn.html',
+  'workbench.html',
+  'bench.html',
+  'play.html',
+  'sandbox.html',
+  ...readdirSync(join(root, 'src')).filter((f) => f.endsWith('.js')).map((f) => join('src', f)),
+  ...readdirSync(join(root, 'src', 'core')).filter((f) => f.endsWith('.js')).map((f) => join('src', 'core', f)),
+];
 let count = 0;
 for (const f of files) {
   const path = join(root, f);
   const before = readFileSync(path, 'utf8');
-  const after = before.replace(/(\.(?:js|css|svg))\?v=[\w.-]+/g, (_, ext) => {
+  const after = before.replace(/(\.(?:js|css|svg|json|py))\?v=[\w.-]+/g, (_, ext) => {
     count++;
     return `${ext}?v=${version}`;
   });

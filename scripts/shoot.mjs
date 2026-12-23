@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
 const out = process.argv[2] || 'shots';
-const url = process.argv[3] || 'http://localhost:5191/';
+const url = process.argv[3] || 'http://localhost:5191/learn.html';
 mkdirSync(out, { recursive: true });
 const pf = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles, process.env.LOCALAPPDATA].filter(Boolean);
 const browser = pf.flatMap((p) => [join(p, 'Microsoft', 'Edge', 'Application', 'msedge.exe'), join(p, 'Google', 'Chrome', 'Application', 'chrome.exe')]).find(existsSync);

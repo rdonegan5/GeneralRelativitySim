@@ -1,0 +1,6 @@
+{ "gpu": true, "shots": [
+ { "url": "http://localhost:5198/play.html", "out": "shots/def-home.png", "width": 1920, "height": 1080, "wait": 2000, "js": "document.getElementById('goSandbox').click();" },
+ { "out": "shots/def-sandbox.png", "width": 1920, "height": 1080, "wait": 4000,
+   "result": "JSON.stringify({lost: document.getElementById('view').getContext('webgl2').isContextLost(), w: document.getElementById('view').width, h: document.getElementById('view').height, err: (window.__errs||[]).join('|')})" },
+ { "url": "http://localhost:5198/index.html", "out": "shots/def-index.png", "width": 1920, "height": 1080, "wait": 3000 }
+]}

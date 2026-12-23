@@ -1,0 +1,12 @@
+{
+  "gpu": true,
+  "shots": [
+    { "url": "http://localhost:5199/play.html", "out": "shots/play-home.png", "width": 1440, "height": 900, "wait": 2500 },
+    { "url": "http://localhost:5199/play.html#mode=real&m=10&chi=0.9&q=0&lam=none&r=28&th=1.45&ph=0&disk=1&grid=0&ql=high&play=0", "out": "shots/play-kerr-disk.png", "width": 1440, "height": 900, "wait": 3000, "reload": true, "result": "JSON.stringify({ms: __play.frameMs(), badge: document.getElementById('badge').textContent, summary: document.getElementById('summary').textContent, readings: document.getElementById('readings').innerText, cam: document.getElementById('atCam').innerText})" },
+    { "url": "http://localhost:5199/play.html#s=spin&step=1&ql=high&play=0", "out": "shots/play-spin-D.png", "width": 1440, "height": 900, "wait": 3000, "reload": true, "result": "document.getElementById('scText').textContent" },
+    { "url": "http://localhost:5199/play.html#mode=real&m=10&chi=0&q=0&lam=none&r=40&th=1.48&ph=0&disk=0&grid=1&ql=high&play=0", "out": "shots/play-schw-grid.png", "width": 1440, "height": 900, "wait": 3000, "reload": true },
+    { "url": "http://localhost:5199/play.html#s=lambda&step=1&ql=high&play=0", "out": "shots/play-lambda.png", "width": 1440, "height": 900, "wait": 3000, "reload": true, "result": "document.getElementById('badge').textContent + ' | ' + document.getElementById('readings').innerText" },
+    { "url": "http://localhost:5199/play.html#s=clocks&step=0&ql=med", "out": "shots/play-clocks.png", "width": 1440, "height": 900, "wait": 4000, "reload": true, "result": "document.querySelector('.clocks').innerText" },
+    { "url": "http://localhost:5199/play.html#mode=real&m=10&chi=0.9&q=0&lam=none&r=28&th=1.45&ph=0&disk=1&grid=0&ql=med", "out": "shots/play-mobile.png", "width": 390, "height": 844, "mobile": true, "wait": 3000, "reload": true }
+  ]
+}

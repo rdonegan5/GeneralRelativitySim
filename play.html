@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#05060a" />
+    <title>Play · General Relativity Simulator</title>
+    <meta name="description" content="Fly around a black hole with mass, spin, charge and a cosmological constant, ray-traced exactly (Kerr–Newman–de Sitter). Guided scenarios and a sandbox." />
+    <link rel="stylesheet" href="style.css?v=202612230448" />
+    <link rel="stylesheet" href="workbench.css?v=202612230448" />
+    <link rel="stylesheet" href="play.css?v=202612230448" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="favicon.svg?v=202612230448" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-180.png" />
+  </head>
+  <body class="play">
+    <canvas id="view" aria-label="Ray-traced view of the black hole. Drag to move around it, scroll or pinch to change the distance."></canvas>
+    <p id="nogl" class="nogl" hidden>This view needs WebGL2, which this browser does not offer. The readings still work.</p>
+
+    <!-- top edge: equation and constants, mode, pages -->
+    <header id="topbar" class="edge edge-top">
+      <button class="icon-btn" id="homeBtn" title="Home: scenarios and sandbox">☰</button>
+      <button class="eq" id="eqBtn" title="The constants in the field equations: preview and apply changes">
+        <span class="eq-main">G<sub>μν</sub> + Λg<sub>μν</sub> = <span class="frac"><span>8πG</span><span>c⁴</span></span> T<sub>μν</sub></span>
+        <span class="eq-consts" id="eqConsts">c = 299 792 458 m/s · G = 6.674×10⁻¹¹</span>
+      </button>
+      <div class="seg small" id="mode" role="radiogroup" aria-label="Validity mode">
+        <button role="radio" data-mode="real" aria-checked="true">Real</button>
+        <button role="radio" data-mode="whatif" aria-checked="false">What-if</button>
+      </div>
+      <span class="badge" id="badge">Real</span>
+      <span class="badge approx" id="approxBadge" title="Two black holes have no exact metric: each bends light by its own exact law and the bends are added" hidden>Approximate: two holes</span>
+      <nav class="pages" aria-label="Pages">
+        <a href="./">Home</a>
+        <a href="play.html" aria-current="page">Play</a>
+        <a href="learn.html">Learn</a>
+        <a href="workbench.html" id="wbLink">Workbench</a>
+        <a href="sandbox.html">Many bodies</a>
+      </nav>
+      <button class="icon-btn" id="tourBtn" title="Show the tour of this page">?</button>
+      <button class="icon-btn mobile-only" id="shelfBtn" title="Controls">⚙</button>
+      <button class="icon-btn mobile-only" id="inspBtn" title="Readings">ⓘ</button>
+    </header>
+
+    <!-- left edge: the object and the view -->
+    <aside id="shelf" class="edge edge-left panel">
+      <h2>Black hole <small>Kerr–Newman–de Sitter</small></h2>
+      <div class="params" id="params"></div>
+      <p class="err" id="guardMsg" hidden></p>
+      <h3>Second mass <span class="tag approx" title="No exact metric exists for two black holes">Approximate</span></h3>
+      <div class="row">
+        <label><input type="checkbox" id="twoOn" /> A second black hole in orbit</label>
+      </div>
+      <div class="params" id="twoParams">
+        <label class="param"><span class="top">Mass ratio M₂/M₁ <b id="q2Lbl"></b></span><input type="range" id="q2In" min="0.05" max="1" step="0.01" /><span class="help">The mass slider above is the total. Both holes are non-spinning and uncharged.</span></label>
+        <label class="param"><span class="top">Separation <b id="d2Lbl"></b></span><input type="range" id="d2In" min="0.7" max="2.3" step="0.001" /><span class="help">Centre to centre, in units of the total mass M.</span></label>
+        <div class="row"><label><input type="checkbox" id="inspiral" /> Inspiral by gravitational waves (2.5PN, Peters)</label></div>
+      </div>
+      <p class="hint-sm" id="twoNote" hidden>Each hole bends light by its own exact Schwarzschild law and the two bends are added: exact with one hole, right in the weak field, a model where both bend strongly at once. The holes hold still while light crosses. Spin, charge, Λ and the disk are off in this mode.</p>
+      <p class="hint-sm"><a href="sandbox.html">Many bodies: the post-Newtonian sandbox →</a></p>
+      <h3>Camera</h3>
+      <div class="row">
+        <div class="seg small" id="camMode" role="radiogroup" aria-label="Camera">
+          <button role="radio" data-c="hover" aria-checked="true" title="Hold still at this distance (a zero-angular-momentum observer)">Hover</button>
+          <button role="radio" data-c="fall" aria-checked="false" title="Let go: fall freely towards the hole">Fall in</button>
+        </div>
+        <button class="btn" id="fallAgain" hidden>Fall again</button>
+      </div>
+      <p class="hint-sm" id="camHint"></p>
+      <div class="row">
+        <label title="Light from the stars is shifted by g (blue when g > 1) and its brightness by g⁴"><input type="checkbox" id="beam" checked /> Starlight blueshift and beaming</label>
+      </div>
+      <div class="row">
+        <label title="Or drag with the right mouse button, or with Shift held"><input type="checkbox" id="lookMode" /> Drag looks around</label>
+        <button class="btn" id="lookReset" hidden>Look at the hole</button>
+      </div>
+      <p class="hint-sm">Right-drag (or Shift-drag) turns the camera to look around; double-click looks back at the hole.</p>
+      <h3>View</h3>
+      <div class="row">
+        <label><input type="checkbox" id="disk" checked /> Accretion disk</label>
+        <label><input type="checkbox" id="grid" /> Grid sky</label>
+      </div>
+      <div class="row">
+        <span class="lbl">Quality</span>
+        <div class="seg small" id="quality">
+          <button data-q="low" aria-checked="false">Low</button>
+          <button data-q="med" aria-checked="true">Med</button>
+          <button data-q="high" aria-checked="false">High</button>
+        </div>
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="autohide" checked /> Hide edges when idle</label>
+      </div>
+      <h3>Scenarios</h3>
+      <div id="shelfScenarios" class="mini-list"></div>
+    </aside>
+
+    <!-- right edge: readings -->
+    <aside id="inspector" class="edge edge-right panel">
+      <h2>Readings</h2>
+      <p class="summary" id="summary"></p>
+      <dl class="kv" id="readings"></dl>
+      <h3>At the camera</h3>
+      <dl class="kv" id="atCam"></dl>
+      <p class="hint-sm" id="camNote"></p>
+      <h3>Validity</h3>
+      <p class="hint-sm" id="validity"></p>
+      <p class="hint-sm"><a id="wbOpen" href="workbench.html">Open this spacetime in the metric workbench →</a></p>
+      <p class="hint-sm gpu-info" id="gpuInfo"></p>
+    </aside>
+
+    <!-- bottom edge: time and clocks -->
+    <footer id="timebar" class="edge edge-bottom">
+      <button class="icon-btn" id="playBtn" title="Play / pause">❚❚</button>
+      <label class="speed">
+        <input type="range" id="speed" min="-6" max="3" step="0.01" value="-3" aria-label="Speed" />
+        <span id="speedLbl">1 ms per s</span>
+      </label>
+      <div class="seg small" id="driver" role="radiogroup" aria-label="Which clock the speed is for">
+        <button role="radio" data-d="global" aria-checked="true">Far away</button>
+        <button role="radio" data-d="camera" aria-checked="false">Camera</button>
+        <button role="radio" data-d="object" aria-checked="false">Gas</button>
+      </div>
+      <div class="clocks">
+        <div class="clock" data-c="global"><span class="cl-name">Far away (t)</span><b id="clGlobal">0 s</b><span class="cl-rate" id="rtGlobal">×1</span></div>
+        <div class="clock" data-c="camera"><span class="cl-name">Camera (τ)</span><b id="clCamera">0 s</b><span class="cl-rate" id="rtCamera"></span></div>
+        <div class="clock" data-c="object"><span class="cl-name" id="objName">Gas at ISCO (τ)</span><b id="clObject">0 s</b><span class="cl-rate" id="rtObject"></span></div>
+      </div>
+      <button class="icon-btn" id="resetClocks" title="Reset clocks">⟲</button>
+    </footer>
+
+    <div id="scalebar" class="scalebar" aria-hidden="true"><div class="bar" id="sbBar"></div><span id="sbLbl"></span></div>
+    <div id="distance" class="distance"></div>
+
+    <!-- scenario card -->
+    <section id="card" class="card scenario-card" hidden>
+      <div class="sc-head"><b id="scTitle"></b><span id="scStep"></span><button class="icon-btn" id="scClose" title="Close">✕</button></div>
+      <p id="scText"></p>
+      <p class="sc-acc" id="scAcc"></p>
+      <div class="sc-nav">
+        <button class="btn" id="scPrev">Back</button>
+        <button class="btn primary" id="scNext">Next</button>
+        <button class="btn" id="scSandbox" hidden>Continue in sandbox</button>
+      </div>
+    </section>
+
+    <!-- home -->
+    <section id="home" class="home" hidden>
+      <div class="home-inner">
+        <header>
+          <h1>General Relativity Simulator</h1>
+          <p>A black hole with mass, spin, charge and a cosmological constant, every light ray traced through the exact Kerr–Newman–de Sitter spacetime.</p>
+        </header>
+        <div class="home-cols">
+          <div class="home-col">
+            <h2>Scenarios</h2>
+            <p class="hint-sm">Short guided tours. Each one ends in the sandbox with everything left as it was.</p>
+            <div id="homeScenarios" class="sc-list"></div>
+          </div>
+          <div class="home-col">
+            <h2>Sandbox</h2>
+            <p class="hint-sm">Every slider, every camera position, the clocks and the constants of nature. Real mode keeps you to what nature allows; What-if lets you break it and says which rule broke.</p>
+            <button class="btn primary big" id="goSandbox">Open the sandbox</button>
+            <ul class="home-links">
+              <li><a href="learn.html">Learn: orbits, clocks, rubber sheet and waves, step by step</a></li>
+              <li><a href="./">The front page: what is here</a></li>
+              <li><a href="workbench.html">Metric workbench: any spacetime, its curvature and matter</a></li>
+              <li><a href="sandbox.html">Many bodies: stars and black holes under post-Newtonian gravity</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- constants: preview, then apply -->
+    <dialog id="constDlg" class="const-dlg">
+      <form method="dialog">
+        <h2>Constants of nature</h2>
+        <p class="hint-sm">Change them, look at the preview (the view shows it live), then apply or cancel. Λ is on the black hole's shelf.</p>
+        <label class="param"><span class="top">Speed of light c <b id="cLbl"></b></span><input type="range" id="cIn" min="-3" max="3" step="0.01" value="0" /></label>
+        <label class="param"><span class="top">Gravitational constant G <b id="gLbl"></b></span><input type="range" id="gIn" min="-3" max="3" step="0.01" value="0" /></label>
+        <div class="preview" id="constPreview"></div>
+        <menu>
+          <button class="btn" value="reset" id="cReset">Real values</button>
+          <button class="btn" value="cancel" id="cCancel">Cancel</button>
+          <button class="btn primary" value="apply" id="cApply">Apply</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <script>
+      // If the page's scripts never start, say why instead of leaving a black screen.
+      (function () {
+        var shown = false;
+        function say(text) {
+          var el = document.getElementById('nogl');
+          if (!el || shown) return;
+          shown = true;
+          el.textContent = text;
+          el.hidden = false;
+        }
+        window.addEventListener('error', function (e) {
+          if (e && e.message) say('Something failed while starting: ' + e.message + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '') + '. The simpler Learn view is at learn.html');
+        });
+        setTimeout(function () {
+          if (window.__play) return;
+          say(location.protocol === 'file:'
+            ? 'This page was opened as a file, and browsers block its scripts there. Use "Start GR Simulator.bat" (or npm start) and open http://localhost:5191/play.html, or the online version.'
+            : 'The page\'s scripts did not start (an old browser, or a download was blocked). Try reloading; the simpler Learn view is at learn.html');
+        }, 6000);
+      })();
+    </script>
+    <script type="module" src="src/play.js?v=202612230448"></script>
+  </body>
+</html>

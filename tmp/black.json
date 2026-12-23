@@ -1,0 +1,4 @@
+{ "gpu": false, "shots": [
+ { "url": "http://localhost:5198/play.html?b=1#mode=real&m=10&chi=0.9&r=28&th=1.45&ql=med&play=0&ah=0", "out": "shots/sw-play.png", "width": 1000, "height": 640, "wait": 15000,
+   "result": "JSON.stringify({lost: (() => { const c = document.getElementById('view'); const g = c.getContext('webgl2'); return g ? g.isContextLost() : 'no ctx'; })(), nogl: !document.getElementById('nogl').hidden, renderer: (() => { const g = document.getElementById('view').getContext('webgl2'); const e = g && g.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : '?'; })()})" }
+]}

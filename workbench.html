@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#05060a" />
+    <title>Metric workbench · General Relativity Simulator</title>
+    <meta name="description" content="Pick or type a spacetime metric and see its curvature, the matter it needs (stress–energy tensor), and whether that matter could be real: energy conditions, exact numbers and exact formulas." />
+    <link rel="stylesheet" href="style.css?v=202612230448" />
+    <link rel="stylesheet" href="workbench.css?v=202612230448" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="favicon.svg?v=202612230448" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-180.png" />
+  </head>
+  <body>
+    <header class="brand">
+      <img src="favicon.svg?v=202612230448" alt="" width="34" height="34" />
+      <div>
+        <h1>Metric workbench</h1>
+        <p>Any spacetime in, its curvature and the matter it needs out. Exact numbers, checked against the books.</p>
+      </div>
+      <nav class="pages" aria-label="Pages">
+        <a href="./">Home</a>
+        <a href="play.html">Play</a>
+        <a href="learn.html">Learn</a>
+        <a href="workbench.html" aria-current="page">Workbench</a>
+        <a href="sandbox.html">Many bodies</a>
+        <a href="bench.html">Benchmarks</a>
+        <button class="btn tour-btn" id="tourBtn" type="button" title="Show the tour of this page">?</button>
+      </nav>
+    </header>
+
+    <div class="wb-top">
+      <div class="seg" id="mode" role="radiogroup" aria-label="Validity mode">
+        <button role="radio" data-mode="real" aria-checked="true" title="Only physically allowed inputs: real constants and matter that satisfies the energy conditions">Real</button>
+        <button role="radio" data-mode="whatif" aria-checked="false" title="Anything goes, and the badge lists every rule that is broken">What-if</button>
+      </div>
+      <label class="sel">Units
+        <select id="units">
+          <option value="si">SI</option>
+          <option value="geometric">Geometric (G = c = 1)</option>
+          <option value="human">Human (M☉, km, yr)</option>
+        </select>
+      </label>
+      <button class="btn" id="constBtn" type="button">Constants c, G, Λ…</button>
+      <button class="btn" id="undoConst" type="button" hidden>Undo constants</button>
+      <span class="note" id="modeNote" role="status"></span>
+    </div>
+
+    <main class="wb">
+      <section class="card wb-in" aria-label="Metric">
+        <nav class="tabs two" role="tablist">
+          <button role="tab" data-src="catalogue" aria-selected="true">Catalogue</button>
+          <button role="tab" data-src="typed" aria-selected="false">Type a metric</button>
+        </nav>
+
+        <div id="catPanel" class="panel">
+          <label class="sel grow">Metric <select id="preset"></select></label>
+          <p class="blurb" id="blurb"></p>
+          <div id="params" class="params"></div>
+          <p class="refs" id="refs"></p>
+        </div>
+
+        <div id="typedPanel" class="panel" hidden>
+          <label class="sel grow">Start from <select id="example"></select></label>
+          <label class="field">Coordinates (time first)
+            <input id="tCoords" spellcheck="false" autocomplete="off" value="t, r, θ, φ" />
+          </label>
+          <label class="field">Parameters, one per line: <code>name = value</code> (geometric units: G = c = 1, metres)
+            <textarea id="tParams" rows="2" spellcheck="false"></textarea>
+          </label>
+          <label class="field">Definitions (optional), in order: <code>name = expression</code>
+            <textarea id="tDefs" rows="2" spellcheck="false"></textarea>
+          </label>
+          <div class="row">
+            <label class="sel">Write it as
+              <select id="tForm"><option value="matrix">Matrix g_μν</option><option value="ds2">Line element ds²</option></select>
+            </label>
+            <label class="sel">Signature
+              <select id="tSig"><option value="mostly-plus">(−,+,+,+)</option><option value="mostly-minus">(+,−,−,−)</option></select>
+            </label>
+          </div>
+          <div id="tMatrix" class="matrix-in"></div>
+          <label class="field" id="tDs2Wrap" hidden>ds² =
+            <textarea id="tDs2" rows="3" spellcheck="false"></textarea>
+          </label>
+          <p class="hint-sm">Allowed: + − × / ^, brackets, numbers, π, and sin cos tan cot sec csc sinh cosh tanh coth sech csch exp log sqrt abs asin acos atan. Write differentials as d + coordinate (dt, dr, dθ). Nothing you type is ever run as code.</p>
+          <div class="row"><button class="btn primary" id="tApply" type="button">Use this metric</button></div>
+          <p class="err" id="tErr" role="alert" hidden></p>
+        </div>
+
+        <h3 class="sub">Probe point</h3>
+        <div id="probe" class="probe"></div>
+        <label class="sel">Observer
+          <select id="observer">
+            <option value="static">Static (at rest in these coordinates)</option>
+            <option value="eulerian">Eulerian (normal to t = const)</option>
+          </select>
+        </label>
+      </section>
+
+      <section class="wb-out" aria-label="Results">
+        <div class="card verdict" id="verdict">
+          <div class="badges" id="badges"></div>
+          <p class="summary" id="summary"></p>
+          <p class="err" id="outErr" role="alert" hidden></p>
+          <div class="inv" id="invariants"></div>
+          <p class="coordwarn">R and K are <b>invariants</b>: every observer and every coordinate system gets the same numbers. The tensor components below are not: they change with the coordinates (and, in the frame view, with the observer).</p>
+          <div class="conds" id="conds"></div>
+          <div class="matter" id="matter"></div>
+          <p class="selfcheck" id="selfcheck"></p>
+        </div>
+
+        <div class="card tensors">
+          <div class="row tens-head">
+            <nav class="tabs five" role="tablist" id="tensTabs">
+              <button role="tab" data-t="g" aria-selected="true">g<sub>μν</sub></button>
+              <button role="tab" data-t="Gamma" aria-selected="false">Γ<sup>λ</sup><sub>μν</sub></button>
+              <button role="tab" data-t="Ricci" aria-selected="false">R<sub>μν</sub></button>
+              <button role="tab" data-t="Einstein" aria-selected="false">G<sub>μν</sub></button>
+              <button role="tab" data-t="T" aria-selected="false">T<sub>μν</sub></button>
+            </nav>
+            <div class="seg small" id="frameSeg" role="radiogroup" aria-label="Components">
+              <button role="radio" data-frame="coord" aria-checked="true">Coordinates</button>
+              <button role="radio" data-frame="frame" aria-checked="false">Observer's frame</button>
+            </div>
+          </div>
+          <p class="tens-cap" id="tensCap"></p>
+          <div id="grid" class="grid-wrap"></div>
+          <div class="legend"><span class="neg">negative</span><span class="bar"></span><span class="pos">positive</span><span class="dim">colour: sinh⁻¹ scale, so 10⁻⁵⁰ and 10⁺⁴⁰ both show. Hover or tap a cell for what it means.</span></div>
+        </div>
+
+        <div class="card checks">
+          <h3>Checked against the books</h3>
+          <div id="checks"></div>
+        </div>
+
+        <details class="card formulas" id="formulas">
+          <summary>Exact formulas</summary>
+          <div id="formulaBody"></div>
+        </details>
+
+        <details class="card howto">
+          <summary>How this works, and what is exact</summary>
+          <ul>
+            <li><b>Numbers are exact to rounding.</b> The metric is evaluated with forward-mode automatic differentiation (truncated Taylor "jets" to second order), so ∂g and ∂∂g carry no step-size error. Christoffel symbols, Riemann, Ricci, Einstein and Kretschmann follow from the textbook formulas in double precision.</li>
+            <li><b>Matter is read backwards from the geometry:</b> T<sub>μν</sub> = (c⁴/8πG)(G<sub>μν</sub> + Λg<sub>μν</sub>). This direction (metric → matter) always works. The other direction (matter → metric) is only solvable for special symmetric cases and is not done here.</li>
+            <li><b>Energy density needs an observer.</b> The frame view uses the static observer (at rest in the coordinates) or, where none exists (inside an ergosphere or horizon), the Eulerian one. The Hawking–Ellis analysis finds the matter's own rest frame, its density ρ and principal pressures, and the four energy conditions follow from those.</li>
+            <li><b>Real</b> is a checked property: real c and G, Λ zero or the observed value, and matter that satisfies the weak and dominant energy conditions at every sampled point. <b>What-if</b> allows anything and lists what is broken.</li>
+            <li><b>Self-checks run live:</b> the contracted Bianchi identity ∇<sub>μ</sub>G<sup>μ</sup><sub>ν</sub> = 0 (third derivatives, by the same AD) and a finite-difference recomputation. The test suite also compares every preset with SymPy's symbolic derivatives to 30 digits.</li>
+            <li><b>Not done here:</b> evolving spacetime in time (numerical relativity), solving for the metric of given matter, quantum effects.</li>
+          </ul>
+        </details>
+      </section>
+    </main>
+
+    <dialog id="constDlg" class="card dlg" aria-label="Constants">
+      <form method="dialog" id="constForm">
+        <h3>Constants: preview, then apply</h3>
+        <p class="hint-sm">Change a constant here and see what it would do before anything changes. Parameters keep their physical values (kilograms, coulombs); their geometric sizes follow the new constants.</p>
+        <div class="const-in">
+          <label class="field">Speed of light c (m/s) <input id="kc" inputmode="decimal" /></label>
+          <label class="field">Gravitational constant G (m³ kg⁻¹ s⁻²) <input id="kG" inputmode="decimal" /></label>
+          <label class="field">Cosmological constant Λ in the field equations (1/m²) <input id="kL" inputmode="decimal" /></label>
+        </div>
+        <div class="row">
+          <button class="btn" type="button" data-k="codata">CODATA (real)</button>
+          <button class="btn" type="button" data-k="lambda">Λ observed</button>
+          <button class="btn" type="button" data-k="slow">Slow light: c = 1000 m/s</button>
+          <button class="btn" type="button" data-k="strongG">G × 10¹²</button>
+        </div>
+        <div id="constPreview" class="preview"></div>
+        <div class="row end">
+          <button class="btn" value="cancel">Cancel</button>
+          <button class="btn primary" id="constApply" value="apply">Apply</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="tip" class="tip" role="tooltip" hidden></div>
+
+    <script type="module" src="src/workbench.js?v=202612230448"></script>
+  </body>
+</html>

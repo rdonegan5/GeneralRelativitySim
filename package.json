@@ -1,15 +1,18 @@
 {
   "name": "general-relativity-sim",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "A Schwarzschild black hole in the browser: exact light bending, precessing orbits, time dilation, the rubber-sheet geometry and gravitational waves. Static page for GitHub Pages.",
+  "description": "A general relativity simulator in the browser: a ray-traced Schwarzschild black hole, precessing orbits, clocks, rubber sheet and gravitational waves, plus a metric workbench (any metric -> curvature, implied matter, energy conditions) with exact numbers. Static page for GitHub Pages.",
   "homepage": "https://rdonegan5.github.io/GeneralRelativitySim/",
   "type": "module",
   "scripts": {
     "start": "node scripts/serve.mjs --open",
     "serve": "node scripts/serve.mjs",
-    "test": "node --test",
-    "stamp": "node scripts/bump-version.mjs"
+    "build": "node scripts/build-core.mjs",
+    "test": "node scripts/build-core.mjs --check && node --test",
+    "stamp": "node scripts/bump-version.mjs && node scripts/build-core.mjs",
+    "formulas": "node tools/export-presets.mjs && python tools/gen_sympy.py",
+    "bench": "node scripts/shoot-url.mjs tools/bench-plan.json"
   },
   "engines": {
     "node": ">=18"

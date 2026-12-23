@@ -1,0 +1,7 @@
+{ "gpu": true, "shots": [
+ { "url": "http://localhost:5198/play.html?r=1#mode=real&m=10&chi=0.9&r=28&th=1.45&ql=high&ah=0", "out": "shots/rb-gpu.png", "width": 1600, "height": 900, "wait": 4000,
+   "result": "JSON.stringify(__play.gpu()) + ' | ' + document.getElementById('gpuInfo').textContent" },
+ { "out": "shots/rb-lost.png", "width": 1600, "height": 900, "wait": 5000,
+   "js": "const ext = document.getElementById('view').getContext('webgl2').getExtension('WEBGL_lose_context'); ext.loseContext(); setTimeout(() => ext.restoreContext(), 1000);",
+   "result": "JSON.stringify(__play.gpu()) + ' | nogl hidden: ' + document.getElementById('nogl').hidden" }
+]}

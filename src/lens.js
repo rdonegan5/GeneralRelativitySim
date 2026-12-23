@@ -1,5 +1,5 @@
 // The ray-traced black hole view (WebGL2). Draws only when something changed.
-import { VERT, FRAG } from './shader.js?v=202612220455';
+import { VERT, FRAG } from './shader.js?v=202612230448';
 
 export const QUALITY = {
   low: { eta: 0.09, maxSteps: 160, scale: 0.5 },
@@ -32,11 +32,11 @@ export function createLens(canvas) {
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const U = {};
-  for (const n of ['uRes', 'uCam', 'uView', 'uTanFov', 'uPix', 'uBound', 'uEta', 'uMaxSteps', 'uDisk', 'uDiskIn', 'uDiskOut', 'uSky']) {
+  for (const n of ['uRes', 'uCam', 'uView', 'uTanFov', 'uPix', 'uBound', 'uEta', 'uMaxSteps', 'uDisk', 'uDiskIn', 'uDiskOut', 'uSky', 'uShift']) {
     U[n] = gl.getUniformLocation(prog, n);
   }
 
-  // view: { rCam (rs), yaw, pitch (rad), fovDeg, quality, disk, grid }
+  // view: { rCam (rs), yaw, pitch (rad), fovDeg, quality, disk, grid, shift }
   function draw(view) {
     const q = QUALITY[view.quality] || QUALITY.med;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -70,6 +70,7 @@ export function createLens(canvas) {
     gl.uniform1f(U.uDiskIn, 3);
     gl.uniform1f(U.uDiskOut, 10);
     gl.uniform1i(U.uSky, view.grid ? 1 : 0);
+    gl.uniform1f(U.uShift, view.shift === false ? 0 : 1);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   return { draw, gl };

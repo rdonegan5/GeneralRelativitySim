@@ -1,0 +1,1 @@
+{ "gpu": true, "shots": [ { "url": "http://localhost:5199/play.html#mode=real&m=10&chi=0.9&r=28", "out": "shots/dbg.png", "width": 800, "height": 600, "wait": 1500, "result": "location.href + ' ' + JSON.stringify(__play.state.chi)" } ] }

@@ -1,0 +1,998 @@
+{
+ "minkowski": {
+  "latex": {
+   "R": "0",
+   "K": "0",
+   "Gamma": [
+    [
+     "\\Gamma^{r}_{\\theta\\theta}",
+     "- r"
+    ],
+    [
+     "\\Gamma^{r}_{\\phi\\phi}",
+     "- r \\sin^{2}{\\left(\\theta \\right)}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{r\\theta}",
+     "\\frac{1}{r}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{\\phi\\phi}",
+     "- \\frac{\\sin{\\left(2 \\theta \\right)}}{2}"
+    ],
+    [
+     "\\Gamma^{\\phi}_{r\\phi}",
+     "\\frac{1}{r}"
+    ],
+    [
+     "\\Gamma^{\\phi}_{\\theta\\phi}",
+     "\\frac{1}{\\tan{\\left(\\theta \\right)}}"
+    ]
+   ],
+   "Ricci": [],
+   "Einstein": []
+  },
+  "timings": [
+   [
+    "christoffel",
+    0.20997881889343262
+   ],
+   [
+    "riemann",
+    0.3262901306152344
+   ],
+   [
+    "ricci-einstein",
+    0.32668542861938477
+   ],
+   [
+    "kretschmann",
+    0.3266890048980713
+   ]
+  ],
+  "seconds": 0.331723690032959
+ },
+ "_meta": {
+  "sympy": "1.14.0",
+  "python": "3.13.5",
+  "generated": "2026-12-22"
+ },
+ "schwarzschild": {
+  "latex": {
+   "R": "0",
+   "K": "\\frac{48 M^{2}}{r^{6}}",
+   "Gamma": [
+    [
+     "\\Gamma^{t}_{tr}",
+     "\\frac{M}{r \\left(- 2 M + r\\right)}"
+    ],
+    [
+     "\\Gamma^{r}_{tt}",
+     "\\frac{M \\left(- 2 M + r\\right)}{r^{3}}"
+    ],
+    [
+     "\\Gamma^{r}_{rr}",
+     "\\frac{M}{r \\left(2 M - r\\right)}"
+    ],
+    [
+     "\\Gamma^{r}_{\\theta\\theta}",
+     "2 M - r"
+    ],
+    [
+     "\\Gamma^{r}_{\\phi\\phi}",
+     "\\left(2 M - r\\right) \\sin^{2}{\\left(\\theta \\right)}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{r\\theta}",
+     "\\frac{1}{r}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{\\phi\\phi}",
+     "- \\frac{\\sin{\\left(2 \\theta \\right)}}{2}"
+    ],
+    [
+     "\\Gamma^{\\phi}_{r\\phi}",
+     "\\frac{1}{r}"
+    ],
+    [
+     "\\Gamma^{\\phi}_{\\theta\\phi}",
+     "\\frac{1}{\\tan{\\left(\\theta \\right)}}"
+    ]
+   ],
+   "Ricci": [],
+   "Einstein": []
+  },
+  "timings": [
+   [
+    "christoffel",
+    0.21245718002319336
+   ],
+   [
+    "riemann",
+    0.48590898513793945
+   ],
+   [
+    "ricci-einstein",
+    0.48761439323425293
+   ],
+   [
+    "kretschmann",
+    0.5049738883972168
+   ]
+  ],
+  "seconds": 0.5442659854888916
+ },
+ "negative-mass": {
+  "latex": {
+   "R": "0",
+   "K": "\\frac{48 M^{2}}{r^{6}}",
+   "Gamma": [
+    [
+     "\\Gamma^{t}_{tr}",
+     "\\frac{M}{r \\left(- 2 M + r\\right)}"
+    ],
+    [
+     "\\Gamma^{r}_{tt}",
+     "\\frac{M \\left(- 2 M + r\\right)}{r^{3}}"
+    ],
+    [
+     "\\Gamma^{r}_{rr}",
+     "\\frac{M}{r \\left(2 M - r\\right)}"
+    ],
+    [
+     "\\Gamma^{r}_{\\theta\\theta}",
+     "2 M - r"
+    ],
+    [
+     "\\Gamma^{r}_{\\phi\\phi}",
+     "\\left(2 M - r\\right) \\sin^{2}{\\left(\\theta \\right)}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{r\\theta}",
+     "\\frac{1}{r}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{\\phi\\phi}",
+     "- \\frac{\\sin{\\left(2 \\theta \\right)}}{2}"
+    ],
+    [
+     "\\Gamma^{\\phi}_{r\\phi}",
+     "\\frac{1}{r}"
+    ],
+    [
+     "\\Gamma^{\\phi}_{\\theta\\phi}",
+     "\\frac{1}{\\tan{\\left(\\theta \\right)}}"
+    ]
+   ],
+   "Ricci": [],
+   "Einstein": []
+  },
+  "timings": [
+   [
+    "christoffel",
+    0.22693324089050293
+   ],
+   [
+    "riemann",
+    0.5023193359375
+   ],
+   [
+    "ricci-einstein",
+    0.5049405097961426
+   ],
+   [
+    "kretschmann",
+    0.5205779075622559
+   ]
+  ],
+  "seconds": 0.5621960163116455
+ },
+ "kerr": {
+  "latex": {
+   "R": "0",
+   "K": "\\frac{48 M^{2} \\left(\\Sigma - 4 a r \\cos{\\left(\\theta \\right)}\\right) \\left(\\Sigma + 4 a r \\cos{\\left(\\theta \\right)}\\right) \\left(- a \\cos{\\left(\\theta \\right)} + r\\right) \\left(a \\cos{\\left(\\theta \\right)} + r\\right)}{\\Sigma^{6}}",
+   "Gamma": [
+    [
+     "\\Gamma^{t}_{tr}",
+     "\\frac{M \\left(a^{2} + r^{2}\\right) \\left(- a \\cos{\\left(\\theta \\right)} + r\\right) \\left(a \\cos{\\left(\\theta \\right)} + r\\right)}{\\Delta \\Sigma^{2}}"
+    ],
+    [
+     "\\Gamma^{t}_{t\\theta}",
+     "- \\frac{2 M a^{2} r \\sin{\\left(\\theta \\right)} \\cos{\\left(\\theta \\right)}}{\\Sigma^{2}}"
+    ],
+    [
+     "\\Gamma^{t}_{r\\phi}",
+     "\\frac{M a \\left(\\cos{\\left(\\theta \\right)} - 1\\right) \\left(\\cos{\\left(\\theta \\right)} + 1\\right) \\left(- a^{4} \\cos^{2}{\\left(\\theta \\right)} + a^{2} r^{2} \\cos^{2}{\\left(\\theta \\right)} + a^{2} r^{2} + 3 r^{4}\\right)}{\\Delta \\Sigma^{2}}"
+    ],
+    [
+     "\\Gamma^{t}_{\\theta\\phi}",
+     "- \\frac{2 M a^{3} r \\left(\\cos{\\left(\\theta \\right)} - 1\\right) \\left(\\cos{\\left(\\theta \\right)} + 1\\right) \\sin{\\left(\\theta \\right)} \\cos{\\left(\\theta \\right)}}{\\Sigma^{2}}"
+    ],
+    [
+     "\\Gamma^{r}_{tt}",
+     "\\frac{\\Delta M \\left(- a \\cos{\\left(\\theta \\right)} + r\\right) \\left(a \\cos{\\left(\\theta \\right)} + r\\right)}{\\Sigma^{3}}"
+    ],
+    [
+     "\\Gamma^{r}_{t\\phi}",
+     "\\frac{\\Delta M a \\left(- a \\cos{\\left(\\theta \\right)} + r\\right) \\left(a \\cos{\\left(\\theta \\right)} + r\\right) \\left(\\cos{\\left(\\theta \\right)} - 1\\right) \\left(\\cos{\\left(\\theta \\right)} + 1\\right)}{\\Sigma^{3}}"
+    ],
+    [
+     "\\Gamma^{r}_{rr}",
+     "- \\frac{- M a^{2} \\cos^{2}{\\left(\\theta \\right)} + M r^{2} + a^{2} r \\cos^{2}{\\left(\\theta \\right)} - a^{2} r}{\\Delta \\Sigma}"
+    ],
+    [
+     "\\Gamma^{r}_{r\\theta}",
+     "- \\frac{a^{2} \\sin{\\left(\\theta \\right)} \\cos{\\left(\\theta \\right)}}{\\Sigma}"
+    ],
+    [
+     "\\Gamma^{r}_{\\theta\\theta}",
+     "- \\frac{\\Delta r}{\\Sigma}"
+    ],
+    [
+     "\\Gamma^{r}_{\\phi\\phi}",
+     "\\frac{\\Delta \\left(\\cos{\\left(\\theta \\right)} - 1\\right) \\left(\\cos{\\left(\\theta \\right)} + 1\\right) \\left(- M a^{4} \\cos^{4}{\\left(\\theta \\right)} + M a^{4} \\cos^{2}{\\left(\\theta \\right)} + M a^{2} r^{2} \\cos^{2}{\\left(\\theta \\right)} - M a^{2} r^{2} + a^{4} r \\cos^{4}{\\left(\\theta \\right)} + 2 a^{2} r^{3} \\cos^{2}{\\left(\\theta \\right)} + r^{5}\\right)}{\\Sigma^{3}}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{tt}",
+     "- \\frac{2 M a^{2} r \\sin{\\left(\\theta \\right)} \\cos{\\left(\\theta \\right)}}{\\Sigma^{3}}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{t\\phi}",
+     "\\frac{2 M a r \\left(a^{2} + r^{2}\\right) \\sin{\\left(\\theta \\right)} \\cos{\\left(\\theta \\right)}}{\\Sigma^{3}}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{rr}",
+     "\\frac{a^{2} \\sin{\\left(\\theta \\right)} \\cos{\\left(\\theta \\right)}}{\\Delta \\Sigma}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{r\\theta}",
+     "\\frac{r}{\\Sigma}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{\\theta\\theta}",
+     "- \\frac{a^{2} \\sin{\\left(\\theta \\right)} \\cos{\\left(\\theta \\right)}}{\\Sigma}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{\\phi\\phi}",
+     "- \\frac{\\left(- 2 M a^{4} r \\cos^{4}{\\left(\\theta \\right)} + 2 M a^{4} r - 4 M a^{2} r^{3} \\cos^{2}{\\left(\\theta \\right)} + 4 M a^{2} r^{3} + a^{6} \\cos^{4}{\\left(\\theta \\right)} + a^{4} r^{2} \\cos^{4}{\\left(\\theta \\right)} + 2 a^{4} r^{2} \\cos^{2}{\\left(\\theta \\right)} + 2 a^{2} r^{4} \\cos^{2}{\\left(\\theta \\right)} + a^{2} r^{4} + r^{6}\\right) \\sin{\\left(\\theta \\right)} \\cos{\\left(\\theta \\right)}}{\\Sigma^{3}}"
+    ],
+    [
+     "\\Gamma^{\\phi}_{tr}",
+     "\\frac{M a \\left(- a \\cos{\\left(\\theta \\right)} + r\\right) \\left(a \\cos{\\left(\\theta \\right)} + r\\right)}{\\Delta \\Sigma^{2}}"
+    ],
+    [
+     "\\Gamma^{\\phi}_{t\\theta}",
+     "\\frac{2 M a r \\sin{\\left(\\theta \\right)} \\cos{\\left(\\theta \\right)}}{\\Sigma^{2} \\left(\\cos{\\left(\\theta \\right)} - 1\\right) \\left(\\cos{\\left(\\theta \\right)} + 1\\right)}"
+    ],
+    [
+     "\\Gamma^{\\phi}_{r\\phi}",
+     "\\frac{- M a^{4} \\cos^{4}{\\left(\\theta \\right)} + M a^{4} \\cos^{2}{\\left(\\theta \\right)} - M a^{2} r^{2} \\cos^{2}{\\left(\\theta \\right)} - M a^{2} r^{2} - 2 M r^{4} + a^{4} r \\cos^{4}{\\left(\\theta \\right)} + 2 a^{2} r^{3} \\cos^{2}{\\left(\\theta \\right)} + r^{5}}{\\Delta \\Sigma^{2}}"
+    ],
+    [
+     "\\Gamma^{\\phi}_{\\theta\\phi}",
+     "- \\frac{\\left(- 2 M a^{2} r \\cos^{2}{\\left(\\theta \\right)} + 2 M a^{2} r + a^{4} \\cos^{4}{\\left(\\theta \\right)} + 2 a^{2} r^{2} \\cos^{2}{\\left(\\theta \\right)} + r^{4}\\right) \\sin{\\left(\\theta \\right)} \\cos{\\left(\\theta \\right)}}{\\Sigma^{2} \\left(\\cos{\\left(\\theta \\right)} - 1\\right) \\left(\\cos{\\left(\\theta \\right)} + 1\\right)}"
+    ]
+   ],
+   "Ricci": [],
+   "Einstein": []
+  },
+  "how": "cos-u",
+  "seconds": 442.982453584671,
+  "symbols": "a = \\chi M, \\Sigma = r^2 + a^2\\cos^2\\theta, \\Delta = r^2 - 2Mr + a^2"
+ },
+ "reissner-nordstrom": {
+  "latex": {
+   "R": "0",
+   "K": "\\frac{M^{2} \\left(56 M^{2} q^{4} - 96 M q^{2} r + 48 r^{2}\\right)}{r^{8}}",
+   "Gamma": [
+    [
+     "\\Gamma^{t}_{tr}",
+     "\\frac{M \\left(- M q^{2} + r\\right)}{r \\left(M^{2} q^{2} - 2 M r + r^{2}\\right)}"
+    ],
+    [
+     "\\Gamma^{r}_{tt}",
+     "- \\frac{M \\left(M q^{2} - r\\right) \\left(M^{2} q^{2} - 2 M r + r^{2}\\right)}{r^{5}}"
+    ],
+    [
+     "\\Gamma^{r}_{rr}",
+     "\\frac{M \\left(M q^{2} - r\\right)}{r \\left(M^{2} q^{2} - 2 M r + r^{2}\\right)}"
+    ],
+    [
+     "\\Gamma^{r}_{\\theta\\theta}",
+     "- \\frac{M^{2} q^{2}}{r} + 2 M - r"
+    ],
+    [
+     "\\Gamma^{r}_{\\phi\\phi}",
+     "\\frac{\\left(- M^{2} q^{2} + 2 M r - r^{2}\\right) \\sin^{2}{\\left(\\theta \\right)}}{r}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{r\\theta}",
+     "\\frac{1}{r}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{\\phi\\phi}",
+     "- \\frac{\\sin{\\left(2 \\theta \\right)}}{2}"
+    ],
+    [
+     "\\Gamma^{\\phi}_{r\\phi}",
+     "\\frac{1}{r}"
+    ],
+    [
+     "\\Gamma^{\\phi}_{\\theta\\phi}",
+     "\\frac{1}{\\tan{\\left(\\theta \\right)}}"
+    ]
+   ],
+   "Ricci": [
+    [
+     "R_{tt}",
+     "\\frac{M^{2} q^{2} \\left(M^{2} q^{2} - 2 M r + r^{2}\\right)}{r^{6}}"
+    ],
+    [
+     "R_{rr}",
+     "- \\frac{M^{2} q^{2}}{r^{2} \\left(M^{2} q^{2} - 2 M r + r^{2}\\right)}"
+    ],
+    [
+     "R_{\\theta\\theta}",
+     "\\frac{M^{2} q^{2}}{r^{2}}"
+    ],
+    [
+     "R_{\\phi\\phi}",
+     "\\frac{M^{2} q^{2} \\sin^{2}{\\left(\\theta \\right)}}{r^{2}}"
+    ]
+   ],
+   "Einstein": [
+    [
+     "G_{tt}",
+     "\\frac{M^{2} q^{2} \\left(M^{2} q^{2} - 2 M r + r^{2}\\right)}{r^{6}}"
+    ],
+    [
+     "G_{rr}",
+     "- \\frac{M^{2} q^{2}}{r^{2} \\left(M^{2} q^{2} - 2 M r + r^{2}\\right)}"
+    ],
+    [
+     "G_{\\theta\\theta}",
+     "\\frac{M^{2} q^{2}}{r^{2}}"
+    ],
+    [
+     "G_{\\phi\\phi}",
+     "\\frac{M^{2} q^{2} \\sin^{2}{\\left(\\theta \\right)}}{r^{2}}"
+    ]
+   ]
+  },
+  "timings": [
+   [
+    "christoffel",
+    0.26043176651000977
+   ],
+   [
+    "riemann",
+    0.7481884956359863
+   ],
+   [
+    "ricci-einstein",
+    0.8617234230041504
+   ],
+   [
+    "kretschmann",
+    0.9382388591766357
+   ]
+  ],
+  "seconds": 0.9764049053192139
+ },
+ "de-sitter": {
+  "latex": {
+   "R": "4 \\Lambda",
+   "K": "\\frac{8 \\Lambda^{2}}{3}",
+   "Gamma": [
+    [
+     "\\Gamma^{t}_{tr}",
+     "\\frac{\\Lambda r}{\\Lambda r^{2} - 3}"
+    ],
+    [
+     "\\Gamma^{r}_{tt}",
+     "\\frac{\\Lambda r \\left(\\Lambda r^{2} - 3\\right)}{9}"
+    ],
+    [
+     "\\Gamma^{r}_{rr}",
+     "- \\frac{\\Lambda r}{\\Lambda r^{2} - 3}"
+    ],
+    [
+     "\\Gamma^{r}_{\\theta\\theta}",
+     "\\frac{\\Lambda r^{3}}{3} - r"
+    ],
+    [
+     "\\Gamma^{r}_{\\phi\\phi}",
+     "\\frac{r \\left(\\Lambda r^{2} - 3\\right) \\sin^{2}{\\left(\\theta \\right)}}{3}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{r\\theta}",
+     "\\frac{1}{r}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{\\phi\\phi}",
+     "- \\frac{\\sin{\\left(2 \\theta \\right)}}{2}"
+    ],
+    [
+     "\\Gamma^{\\phi}_{r\\phi}",
+     "\\frac{1}{r}"
+    ],
+    [
+     "\\Gamma^{\\phi}_{\\theta\\phi}",
+     "\\frac{1}{\\tan{\\left(\\theta \\right)}}"
+    ]
+   ],
+   "Ricci": [
+    [
+     "R_{tt}",
+     "\\frac{\\Lambda \\left(\\Lambda r^{2} - 3\\right)}{3}"
+    ],
+    [
+     "R_{rr}",
+     "- \\frac{3 \\Lambda}{\\Lambda r^{2} - 3}"
+    ],
+    [
+     "R_{\\theta\\theta}",
+     "\\Lambda r^{2}"
+    ],
+    [
+     "R_{\\phi\\phi}",
+     "\\Lambda r^{2} \\sin^{2}{\\left(\\theta \\right)}"
+    ]
+   ],
+   "Einstein": [
+    [
+     "G_{tt}",
+     "\\frac{\\Lambda \\left(- \\Lambda r^{2} + 3\\right)}{3}"
+    ],
+    [
+     "G_{rr}",
+     "\\frac{3 \\Lambda}{\\Lambda r^{2} - 3}"
+    ],
+    [
+     "G_{\\theta\\theta}",
+     "- \\Lambda r^{2}"
+    ],
+    [
+     "G_{\\phi\\phi}",
+     "- \\Lambda r^{2} \\sin^{2}{\\left(\\theta \\right)}"
+    ]
+   ]
+  },
+  "timings": [
+   [
+    "christoffel",
+    0.16877007484436035
+   ],
+   [
+    "riemann",
+    0.4205920696258545
+   ],
+   [
+    "ricci-einstein",
+    0.4639759063720703
+   ],
+   [
+    "kretschmann",
+    0.6004829406738281
+   ]
+  ],
+  "seconds": 0.6326196193695068
+ },
+ "schwarzschild-de-sitter": {
+  "latex": {
+   "R": "4 \\Lambda",
+   "K": "\\frac{8 \\Lambda^{2}}{3} + \\frac{48 M^{2}}{r^{6}}",
+   "Gamma": [
+    [
+     "\\Gamma^{t}_{tr}",
+     "\\frac{\\Lambda r^{3} - 3 M}{r \\left(\\Lambda r^{3} + 6 M - 3 r\\right)}"
+    ],
+    [
+     "\\Gamma^{r}_{tt}",
+     "\\frac{\\left(\\Lambda r^{3} - 3 M\\right) \\left(\\Lambda r^{3} + 6 M - 3 r\\right)}{9 r^{3}}"
+    ],
+    [
+     "\\Gamma^{r}_{rr}",
+     "\\frac{- \\Lambda r^{3} + 3 M}{r \\left(\\Lambda r^{3} + 6 M - 3 r\\right)}"
+    ],
+    [
+     "\\Gamma^{r}_{\\theta\\theta}",
+     "\\frac{\\Lambda r^{3}}{3} + 2 M - r"
+    ],
+    [
+     "\\Gamma^{r}_{\\phi\\phi}",
+     "\\left(\\frac{\\Lambda r^{3}}{3} + 2 M - r\\right) \\sin^{2}{\\left(\\theta \\right)}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{r\\theta}",
+     "\\frac{1}{r}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{\\phi\\phi}",
+     "- \\frac{\\sin{\\left(2 \\theta \\right)}}{2}"
+    ],
+    [
+     "\\Gamma^{\\phi}_{r\\phi}",
+     "\\frac{1}{r}"
+    ],
+    [
+     "\\Gamma^{\\phi}_{\\theta\\phi}",
+     "\\frac{1}{\\tan{\\left(\\theta \\right)}}"
+    ]
+   ],
+   "Ricci": [
+    [
+     "R_{tt}",
+     "\\frac{\\Lambda \\left(\\Lambda r^{3} + 6 M - 3 r\\right)}{3 r}"
+    ],
+    [
+     "R_{rr}",
+     "- \\frac{3 \\Lambda r}{\\Lambda r^{3} + 6 M - 3 r}"
+    ],
+    [
+     "R_{\\theta\\theta}",
+     "\\Lambda r^{2}"
+    ],
+    [
+     "R_{\\phi\\phi}",
+     "\\Lambda r^{2} \\sin^{2}{\\left(\\theta \\right)}"
+    ]
+   ],
+   "Einstein": [
+    [
+     "G_{tt}",
+     "\\frac{\\Lambda \\left(- \\Lambda r^{3} - 6 M + 3 r\\right)}{3 r}"
+    ],
+    [
+     "G_{rr}",
+     "\\frac{3 \\Lambda r}{\\Lambda r^{3} + 6 M - 3 r}"
+    ],
+    [
+     "G_{\\theta\\theta}",
+     "- \\Lambda r^{2}"
+    ],
+    [
+     "G_{\\phi\\phi}",
+     "- \\Lambda r^{2} \\sin^{2}{\\left(\\theta \\right)}"
+    ]
+   ]
+  },
+  "timings": [
+   [
+    "christoffel",
+    0.23537063598632812
+   ],
+   [
+    "riemann",
+    0.6586613655090332
+   ],
+   [
+    "ricci-einstein",
+    0.7777040004730225
+   ],
+   [
+    "kretschmann",
+    0.8943116664886475
+   ]
+  ],
+  "seconds": 0.9260265827178955
+ },
+ "flrw": {
+  "latex": {
+   "R": "\\frac{12 n^{2}}{t^{2}} - \\frac{6 n}{t^{2}} + \\frac{6 k \\left(\\frac{t}{t_{0}}\\right)^{- 2 n}}{R_{0}^{2}}",
+   "K": "\\frac{24 n^{4}}{t^{4}} - \\frac{24 n^{3}}{t^{4}} + \\frac{12 n^{2}}{t^{4}} + \\frac{24 k n^{2} \\left(\\frac{t}{t_{0}}\\right)^{- 2 n}}{R_{0}^{2} t^{2}} + \\frac{12 k^{2} \\left(\\frac{t}{t_{0}}\\right)^{- 4 n}}{R_{0}^{4}}",
+   "Gamma": [
+    [
+     "\\Gamma^{t}_{rr}",
+     "\\frac{R_{0}^{2} n \\left(\\frac{t}{t_{0}}\\right)^{2 n}}{t \\left(R_{0}^{2} - k r^{2}\\right)}"
+    ],
+    [
+     "\\Gamma^{t}_{\\theta\\theta}",
+     "\\frac{n r^{2} \\left(\\frac{t}{t_{0}}\\right)^{2 n}}{t}"
+    ],
+    [
+     "\\Gamma^{t}_{\\phi\\phi}",
+     "\\frac{n r^{2} \\left(\\frac{t}{t_{0}}\\right)^{2 n} \\sin^{2}{\\left(\\theta \\right)}}{t}"
+    ],
+    [
+     "\\Gamma^{r}_{tr}",
+     "\\frac{n}{t}"
+    ],
+    [
+     "\\Gamma^{r}_{rr}",
+     "\\frac{k r}{R_{0}^{2} - k r^{2}}"
+    ],
+    [
+     "\\Gamma^{r}_{\\theta\\theta}",
+     "- r + \\frac{k r^{3}}{R_{0}^{2}}"
+    ],
+    [
+     "\\Gamma^{r}_{\\phi\\phi}",
+     "\\frac{r \\left(- R_{0}^{2} + k r^{2}\\right) \\sin^{2}{\\left(\\theta \\right)}}{R_{0}^{2}}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{t\\theta}",
+     "\\frac{n}{t}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{r\\theta}",
+     "\\frac{1}{r}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{\\phi\\phi}",
+     "- \\frac{\\sin{\\left(2 \\theta \\right)}}{2}"
+    ],
+    [
+     "\\Gamma^{\\phi}_{t\\phi}",
+     "\\frac{n}{t}"
+    ],
+    [
+     "\\Gamma^{\\phi}_{r\\phi}",
+     "\\frac{1}{r}"
+    ],
+    [
+     "\\Gamma^{\\phi}_{\\theta\\phi}",
+     "\\frac{1}{\\tan{\\left(\\theta \\right)}}"
+    ]
+   ],
+   "Ricci": [
+    [
+     "R_{tt}",
+     "\\frac{3 n \\left(1 - n\\right)}{t^{2}}"
+    ],
+    [
+     "R_{rr}",
+     "\\frac{- 3 R_{0}^{2} n^{2} \\left(\\frac{t}{t_{0}}\\right)^{2 n} + R_{0}^{2} n \\left(\\frac{t}{t_{0}}\\right)^{2 n} - 2 k t^{2}}{t^{2} \\left(- R_{0}^{2} + k r^{2}\\right)}"
+    ],
+    [
+     "R_{\\theta\\theta}",
+     "\\frac{r^{2} \\left(R_{0}^{2} n \\left(\\frac{t}{t_{0}}\\right)^{2 n} \\left(3 n - 1\\right) + 2 k t^{2}\\right)}{R_{0}^{2} t^{2}}"
+    ],
+    [
+     "R_{\\phi\\phi}",
+     "\\frac{r^{2} \\left(3 R_{0}^{2} n^{2} \\left(\\frac{t}{t_{0}}\\right)^{2 n} - R_{0}^{2} n \\left(\\frac{t}{t_{0}}\\right)^{2 n} + 2 k t^{2}\\right) \\sin^{2}{\\left(\\theta \\right)}}{R_{0}^{2} t^{2}}"
+    ]
+   ],
+   "Einstein": [
+    [
+     "G_{tt}",
+     "\\frac{3 n^{2}}{t^{2}} + \\frac{3 k \\left(\\frac{t}{t_{0}}\\right)^{- 2 n}}{R_{0}^{2}}"
+    ],
+    [
+     "G_{rr}",
+     "\\frac{3 R_{0}^{2} n^{2} \\left(\\frac{t}{t_{0}}\\right)^{2 n} - 2 R_{0}^{2} n \\left(\\frac{t}{t_{0}}\\right)^{2 n} + k t^{2}}{t^{2} \\left(- R_{0}^{2} + k r^{2}\\right)}"
+    ],
+    [
+     "G_{\\theta\\theta}",
+     "\\frac{r^{2} \\left(- 3 R_{0}^{2} n^{2} \\left(\\frac{t}{t_{0}}\\right)^{2 n} + 2 R_{0}^{2} n \\left(\\frac{t}{t_{0}}\\right)^{2 n} - k t^{2}\\right)}{R_{0}^{2} t^{2}}"
+    ],
+    [
+     "G_{\\phi\\phi}",
+     "\\frac{r^{2} \\left(- 3 R_{0}^{2} n^{2} \\left(\\frac{t}{t_{0}}\\right)^{2 n} + 2 R_{0}^{2} n \\left(\\frac{t}{t_{0}}\\right)^{2 n} - k t^{2}\\right) \\sin^{2}{\\left(\\theta \\right)}}{R_{0}^{2} t^{2}}"
+    ]
+   ]
+  },
+  "timings": [
+   [
+    "christoffel",
+    0.23287129402160645
+   ],
+   [
+    "riemann",
+    1.0290887355804443
+   ],
+   [
+    "ricci-einstein",
+    1.3331069946289062
+   ],
+   [
+    "kretschmann",
+    1.5451624393463135
+   ]
+  ],
+  "seconds": 1.5875177383422852
+ },
+ "lcdm": {
+  "latex": {
+   "R": "\\frac{\\Lambda \\left(7 \\sinh{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)} - 4 \\sinh{\\left(\\frac{3 \\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)} + \\sinh{\\left(\\frac{5 \\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}\\right)}{2 \\left(\\cosh{\\left(\\sqrt{3} \\sqrt{\\Lambda} t \\right)} - 1\\right) \\sinh^{3}{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}}",
+   "K": "\\frac{\\Lambda^{2} \\left(2 - \\frac{2}{\\cosh{\\left(\\sqrt{3} \\sqrt{\\Lambda} t \\right)} - 1}\\right)^{2}}{6} + \\frac{\\Lambda^{2} \\left(5 - \\frac{\\sinh{\\left(\\frac{3 \\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}}{\\sinh{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}}\\right)^{2}}{24 \\sinh^{4}{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}} + \\frac{4 \\Lambda^{2} \\cosh^{2}{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}}{3 \\sinh^{2}{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)} \\tanh^{2}{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}} - \\frac{\\Lambda \\left(\\sin{\\left(2 \\theta \\right)} \\tan{\\left(\\theta \\right)} + \\cos{\\left(2 \\theta \\right)} - 1\\right)^{2} \\cosh^{2}{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}}{6 r^{2} \\sin^{4}{\\left(\\theta \\right)} \\tan^{2}{\\left(\\theta \\right)} \\sinh^{\\frac{10}{3}}{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}}",
+   "Gamma": [
+    [
+     "\\Gamma^{t}_{rr}",
+     "\\frac{\\sqrt{3} \\sqrt{\\Lambda} \\sqrt[3]{\\sinh{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}} \\cosh{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}}{3}"
+    ],
+    [
+     "\\Gamma^{t}_{\\theta\\theta}",
+     "\\frac{\\sqrt{3} \\sqrt{\\Lambda} r^{2} \\sqrt[3]{\\sinh{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}} \\cosh{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}}{3}"
+    ],
+    [
+     "\\Gamma^{t}_{\\phi\\phi}",
+     "\\frac{\\sqrt{3} \\sqrt{\\Lambda} r^{2} \\sin^{2}{\\left(\\theta \\right)} \\sqrt[3]{\\sinh{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}} \\cosh{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}}{3}"
+    ],
+    [
+     "\\Gamma^{r}_{tr}",
+     "\\frac{\\sqrt{3} \\sqrt{\\Lambda}}{3 \\tanh{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}}"
+    ],
+    [
+     "\\Gamma^{r}_{\\theta\\theta}",
+     "- r"
+    ],
+    [
+     "\\Gamma^{r}_{\\phi\\phi}",
+     "- r \\sin^{2}{\\left(\\theta \\right)}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{t\\theta}",
+     "\\frac{\\sqrt{3} \\sqrt{\\Lambda}}{3 \\tanh{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{r\\theta}",
+     "\\frac{1}{r}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{\\phi\\phi}",
+     "- \\frac{\\sin{\\left(2 \\theta \\right)}}{2}"
+    ],
+    [
+     "\\Gamma^{\\phi}_{t\\phi}",
+     "\\frac{\\sqrt{3} \\sqrt{\\Lambda}}{3 \\tanh{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}}"
+    ],
+    [
+     "\\Gamma^{\\phi}_{r\\phi}",
+     "\\frac{1}{r}"
+    ],
+    [
+     "\\Gamma^{\\phi}_{\\theta\\phi}",
+     "\\frac{1}{\\tan{\\left(\\theta \\right)}}"
+    ]
+   ],
+   "Ricci": [
+    [
+     "R_{tt}",
+     "- \\frac{\\Lambda \\left(\\cosh{\\left(\\sqrt{3} \\sqrt{\\Lambda} t \\right)} - 2\\right)}{\\cosh{\\left(\\sqrt{3} \\sqrt{\\Lambda} t \\right)} - 1}"
+    ],
+    [
+     "R_{rr}",
+     "- \\frac{\\Lambda \\left(\\sinh{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)} - \\sinh{\\left(\\frac{3 \\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}\\right)}{4 \\sinh^{\\frac{5}{3}}{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}}"
+    ],
+    [
+     "R_{\\theta\\theta}",
+     "- \\frac{\\Lambda r^{2} \\left(\\sinh{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)} - \\sinh{\\left(\\frac{3 \\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}\\right)}{4 \\sinh^{\\frac{5}{3}}{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}}"
+    ],
+    [
+     "R_{\\phi\\phi}",
+     "- \\frac{\\Lambda r^{2} \\left(\\sinh{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)} - \\sinh{\\left(\\frac{3 \\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}\\right) \\sin^{2}{\\left(\\theta \\right)}}{4 \\sinh^{\\frac{5}{3}}{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}}"
+    ]
+   ],
+   "Einstein": [
+    [
+     "G_{tt}",
+     "- \\frac{\\Lambda \\left(\\sinh{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)} + \\frac{\\sinh{\\left(\\frac{3 \\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}}{2} - \\frac{\\sinh{\\left(\\frac{5 \\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}}{2}\\right)}{4 \\left(\\cosh{\\left(\\sqrt{3} \\sqrt{\\Lambda} t \\right)} - 1\\right) \\sinh^{3}{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}}"
+    ],
+    [
+     "G_{rr}",
+     "- \\frac{\\Lambda \\left(5 \\sinh{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)} - \\frac{5 \\sinh{\\left(\\frac{3 \\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}}{2} + \\frac{\\sinh{\\left(\\frac{5 \\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}}{2}\\right)}{4 \\left(\\cosh{\\left(\\sqrt{3} \\sqrt{\\Lambda} t \\right)} - 1\\right) \\sinh^{\\frac{5}{3}}{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}}"
+    ],
+    [
+     "G_{\\theta\\theta}",
+     "- \\frac{\\Lambda r^{2} \\left(5 \\sinh{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)} - \\frac{5 \\sinh{\\left(\\frac{3 \\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}}{2} + \\frac{\\sinh{\\left(\\frac{5 \\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}}{2}\\right)}{4 \\left(\\cosh{\\left(\\sqrt{3} \\sqrt{\\Lambda} t \\right)} - 1\\right) \\sinh^{\\frac{5}{3}}{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}}"
+    ],
+    [
+     "G_{\\phi\\phi}",
+     "- \\frac{\\Lambda r^{2} \\left(5 \\sinh{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)} - \\frac{5 \\sinh{\\left(\\frac{3 \\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}}{2} + \\frac{\\sinh{\\left(\\frac{5 \\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}}{2}\\right) \\sin^{2}{\\left(\\theta \\right)}}{4 \\left(\\cosh{\\left(\\sqrt{3} \\sqrt{\\Lambda} t \\right)} - 1\\right) \\sinh^{\\frac{5}{3}}{\\left(\\frac{\\sqrt{3} \\sqrt{\\Lambda} t}{2} \\right)}}"
+    ]
+   ]
+  },
+  "timings": [
+   [
+    "christoffel",
+    0.5705165863037109
+   ],
+   [
+    "riemann",
+    2.2074134349823
+   ],
+   [
+    "ricci-einstein",
+    3.9359254837036133
+   ],
+   [
+    "kretschmann",
+    5.458431243896484
+   ]
+  ],
+  "seconds": 5.502341270446777
+ },
+ "morris-thorne": {
+  "latex": {
+   "R": "\\frac{b_{0} \\left(2 b_{0}^{2} \\phi_{0}^{2} \\left(\\frac{r}{b_{0}}\\right)^{q} - 2 b_{0} \\phi_{0}^{2} r - b_{0} \\phi_{0} q r \\left(\\frac{r}{b_{0}}\\right)^{q} + b_{0} \\phi_{0} r \\left(\\frac{r}{b_{0}}\\right)^{q} + 2 q r^{2} \\left(\\frac{r}{b_{0}}\\right)^{q}\\right)}{r^{5}}",
+   "K": "\\frac{b_{0}^{2} \\left(16 \\phi_{0}^{2} r^{2} \\left(b_{0} \\left(\\frac{r}{b_{0}}\\right)^{q} - r\\right)^{2} + \\phi_{0}^{2} \\left(\\left(2 b_{0} \\phi_{0} \\left(b_{0} \\left(\\frac{r}{b_{0}}\\right)^{q} - r\\right) - b_{0} r \\left(\\frac{r}{b_{0}}\\right)^{q} \\left(q - 1\\right) + 4 r \\left(b_{0} \\left(\\frac{r}{b_{0}}\\right)^{q} - r\\right)\\right)^{2} + \\left(- 2 b_{0}^{2} \\phi_{0} \\left(\\frac{r}{b_{0}}\\right)^{q} + 2 b_{0} \\phi_{0} r + b_{0} q r \\left(\\frac{r}{b_{0}}\\right)^{q} - 5 b_{0} r \\left(\\frac{r}{b_{0}}\\right)^{q} + 4 r^{2}\\right)^{2}\\right) + 4 r^{4} \\left(\\frac{r}{b_{0}}\\right)^{2 q} \\left(\\left(q - 1\\right)^{2} + 2\\right)\\right)}{2 r^{10}}",
+   "Gamma": [
+    [
+     "\\Gamma^{t}_{tr}",
+     "- \\frac{b_{0} \\phi_{0}}{r^{2}}"
+    ],
+    [
+     "\\Gamma^{r}_{tt}",
+     "\\frac{b_{0} \\phi_{0} \\left(b_{0} \\left(\\frac{r}{b_{0}}\\right)^{q} - r\\right) e^{\\frac{2 b_{0} \\phi_{0}}{r}}}{r^{3}}"
+    ],
+    [
+     "\\Gamma^{r}_{rr}",
+     "\\frac{b_{0} \\left(\\frac{r}{b_{0}}\\right)^{q} \\left(1 - q\\right)}{2 r \\left(b_{0} \\left(\\frac{r}{b_{0}}\\right)^{q} - r\\right)}"
+    ],
+    [
+     "\\Gamma^{r}_{\\theta\\theta}",
+     "b_{0} \\left(\\frac{r}{b_{0}}\\right)^{q} - r"
+    ],
+    [
+     "\\Gamma^{r}_{\\phi\\phi}",
+     "\\left(b_{0} \\left(\\frac{r}{b_{0}}\\right)^{q} - r\\right) \\sin^{2}{\\left(\\theta \\right)}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{r\\theta}",
+     "\\frac{1}{r}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{\\phi\\phi}",
+     "- \\frac{\\sin{\\left(2 \\theta \\right)}}{2}"
+    ],
+    [
+     "\\Gamma^{\\phi}_{r\\phi}",
+     "\\frac{1}{r}"
+    ],
+    [
+     "\\Gamma^{\\phi}_{\\theta\\phi}",
+     "\\frac{1}{\\tan{\\left(\\theta \\right)}}"
+    ]
+   ],
+   "Ricci": [
+    [
+     "R_{tt}",
+     "\\frac{b_{0}^{2} \\phi_{0} \\left(- 2 b_{0} \\phi_{0} \\left(\\frac{r}{b_{0}}\\right)^{q} + 2 \\phi_{0} r + q r \\left(\\frac{r}{b_{0}}\\right)^{q} - r \\left(\\frac{r}{b_{0}}\\right)^{q}\\right) e^{\\frac{2 b_{0} \\phi_{0}}{r}}}{2 r^{5}}"
+    ],
+    [
+     "R_{rr}",
+     "\\frac{b_{0} \\left(- \\phi_{0} \\left(2 b_{0} \\phi_{0} \\left(b_{0} \\left(\\frac{r}{b_{0}}\\right)^{q} - r\\right) - b_{0} r \\left(\\frac{r}{b_{0}}\\right)^{q} \\left(q - 1\\right) + 4 r \\left(b_{0} \\left(\\frac{r}{b_{0}}\\right)^{q} - r\\right)\\right) + r^{2} \\left(\\frac{r}{b_{0}}\\right)^{q} \\left(2 - 2 q\\right)\\right)}{2 r^{4} \\left(b_{0} \\left(\\frac{r}{b_{0}}\\right)^{q} - r\\right)}"
+    ],
+    [
+     "R_{\\theta\\theta}",
+     "\\frac{b_{0} \\left(- 2 \\phi_{0} \\left(b_{0} \\left(\\frac{r}{b_{0}}\\right)^{q} - r\\right) + r \\left(\\frac{r}{b_{0}}\\right)^{q} \\left(q + 1\\right)\\right)}{2 r^{2}}"
+    ],
+    [
+     "R_{\\phi\\phi}",
+     "\\frac{b_{0} \\left(- 2 \\phi_{0} \\left(b_{0} \\left(\\frac{r}{b_{0}}\\right)^{q} - r\\right) + r \\left(\\frac{r}{b_{0}}\\right)^{q} \\left(q + 1\\right)\\right) \\sin^{2}{\\left(\\theta \\right)}}{2 r^{2}}"
+    ]
+   ],
+   "Einstein": [
+    [
+     "G_{tt}",
+     "\\frac{b_{0} q \\left(\\frac{r}{b_{0}}\\right)^{q} e^{\\frac{2 b_{0} \\phi_{0}}{r}}}{r^{3}}"
+    ],
+    [
+     "G_{rr}",
+     "\\frac{b_{0} \\left(2 b_{0} \\phi_{0} \\left(\\frac{r}{b_{0}}\\right)^{q} - 2 \\phi_{0} r - r \\left(\\frac{r}{b_{0}}\\right)^{q}\\right)}{r^{3} \\left(- b_{0} \\left(\\frac{r}{b_{0}}\\right)^{q} + r\\right)}"
+    ],
+    [
+     "G_{\\theta\\theta}",
+     "\\frac{b_{0} \\left(- 2 b_{0}^{2} \\phi_{0}^{2} \\left(\\frac{r}{b_{0}}\\right)^{q} + 2 b_{0} \\phi_{0}^{2} r + b_{0} \\phi_{0} q r \\left(\\frac{r}{b_{0}}\\right)^{q} - 3 b_{0} \\phi_{0} r \\left(\\frac{r}{b_{0}}\\right)^{q} + 2 \\phi_{0} r^{2} - q r^{2} \\left(\\frac{r}{b_{0}}\\right)^{q} + r^{2} \\left(\\frac{r}{b_{0}}\\right)^{q}\\right)}{2 r^{3}}"
+    ],
+    [
+     "G_{\\phi\\phi}",
+     "\\frac{b_{0} \\left(- 2 b_{0}^{2} \\phi_{0}^{2} \\left(\\frac{r}{b_{0}}\\right)^{q} + 2 b_{0} \\phi_{0}^{2} r + b_{0} \\phi_{0} q r \\left(\\frac{r}{b_{0}}\\right)^{q} - 3 b_{0} \\phi_{0} r \\left(\\frac{r}{b_{0}}\\right)^{q} + 2 \\phi_{0} r^{2} - q r^{2} \\left(\\frac{r}{b_{0}}\\right)^{q} + r^{2} \\left(\\frac{r}{b_{0}}\\right)^{q}\\right) \\sin^{2}{\\left(\\theta \\right)}}{2 r^{3}}"
+    ]
+   ]
+  },
+  "timings": [
+   [
+    "christoffel",
+    0.35987257957458496
+   ],
+   [
+    "riemann",
+    0.7651963233947754
+   ],
+   [
+    "ricci-einstein",
+    1.1893973350524902
+   ],
+   [
+    "kretschmann",
+    1.3242104053497314
+   ]
+  ],
+  "seconds": 1.3650610446929932
+ },
+ "alcubierre": {
+  "error": "simplify did not finish in 900 s; cancel did not finish in 900 s",
+  "seconds": 900.0
+ },
+ "tangherlini": {
+  "latex": {
+   "R": "0",
+   "K": "\\frac{72 rh^{4}}{r^{8}}",
+   "Gamma": [
+    [
+     "\\Gamma^{t}_{tr}",
+     "\\frac{rh^{2}}{r \\left(r^{2} - rh^{2}\\right)}"
+    ],
+    [
+     "\\Gamma^{r}_{tt}",
+     "\\frac{rh^{2} \\left(r^{2} - rh^{2}\\right)}{r^{5}}"
+    ],
+    [
+     "\\Gamma^{r}_{rr}",
+     "- \\frac{rh^{2}}{r \\left(r^{2} - rh^{2}\\right)}"
+    ],
+    [
+     "\\Gamma^{r}_{\\theta_{1}\\theta_{1}}",
+     "- r + \\frac{rh^{2}}{r}"
+    ],
+    [
+     "\\Gamma^{r}_{\\theta_{2}\\theta_{2}}",
+     "\\frac{\\left(- r^{2} + rh^{2}\\right) \\sin^{2}{\\left(\\theta_{1} \\right)}}{r}"
+    ],
+    [
+     "\\Gamma^{r}_{\\theta_{3}\\theta_{3}}",
+     "\\frac{\\left(- r^{2} + rh^{2}\\right) \\sin^{2}{\\left(\\theta_{1} \\right)} \\sin^{2}{\\left(\\theta_{2} \\right)}}{r}"
+    ],
+    [
+     "\\Gamma^{\\theta_{1}}_{r\\theta_{1}}",
+     "\\frac{1}{r}"
+    ],
+    [
+     "\\Gamma^{\\theta_{1}}_{\\theta_{2}\\theta_{2}}",
+     "- \\frac{\\sin{\\left(2 \\theta_{1} \\right)}}{2}"
+    ],
+    [
+     "\\Gamma^{\\theta_{1}}_{\\theta_{3}\\theta_{3}}",
+     "- \\sin{\\left(\\theta_{1} \\right)} \\sin^{2}{\\left(\\theta_{2} \\right)} \\cos{\\left(\\theta_{1} \\right)}"
+    ],
+    [
+     "\\Gamma^{\\theta_{2}}_{r\\theta_{2}}",
+     "\\frac{1}{r}"
+    ],
+    [
+     "\\Gamma^{\\theta_{2}}_{\\theta_{1}\\theta_{2}}",
+     "\\frac{1}{\\tan{\\left(\\theta_{1} \\right)}}"
+    ],
+    [
+     "\\Gamma^{\\theta_{2}}_{\\theta_{3}\\theta_{3}}",
+     "- \\frac{\\sin{\\left(2 \\theta_{2} \\right)}}{2}"
+    ],
+    [
+     "\\Gamma^{\\theta_{3}}_{r\\theta_{3}}",
+     "\\frac{1}{r}"
+    ],
+    [
+     "\\Gamma^{\\theta_{3}}_{\\theta_{1}\\theta_{3}}",
+     "\\frac{1}{\\tan{\\left(\\theta_{1} \\right)}}"
+    ],
+    [
+     "\\Gamma^{\\theta_{3}}_{\\theta_{2}\\theta_{3}}",
+     "\\frac{1}{\\tan{\\left(\\theta_{2} \\right)}}"
+    ]
+   ],
+   "Ricci": [],
+   "Einstein": []
+  },
+  "timings": [
+   [
+    "christoffel",
+    0.2537841796875
+   ],
+   [
+    "riemann",
+    0.9982101917266846
+   ],
+   [
+    "ricci-einstein",
+    1.0008587837219238
+   ],
+   [
+    "kretschmann",
+    1.0210838317871094
+   ]
+  ],
+  "seconds": 1.0571773052215576
+ }
+}

@@ -35,6 +35,7 @@ uniform int uDisk;        // 1: thin accretion disk in the plane y = 0
 uniform float uDiskIn;    // inner edge (rs), the ISCO = 3
 uniform float uDiskOut;
 uniform int uSky;         // 0: stars, 1: grid
+uniform float uShift;     // 1: starlight blueshifted for the hovering camera (g = 1/√(1 − rs/r)), 0: not
 out vec4 outColor;
 
 float hash(vec2 p) {
@@ -91,6 +92,85 @@ vec3 stars(vec3 d) {
   float dust = smoothstep(0.45, 0.7, vnoise3(d * 9.0 + 4.0));
   col += band * (0.05 + 0.10 * n) * (1.0 - 0.7 * dust) * vec3(0.75, 0.8, 1.0);
   col += vec3(0.006, 0.008, 0.016);
+  return col;
+}
+
+// ---- point stars, seen through the lens ----
+// Blackbody colour of a temperature in kelvin (Tanner Helland's fit), brightest channel 1.
+vec3 bbColor(float T) {
+  float t = clamp(T, 1000.0, 40000.0) / 100.0;
+  float r = t <= 66.0 ? 1.0 : clamp(1.292936 * pow(t - 60.0, -0.1332047592), 0.0, 1.0);
+  float g = t <= 66.0 ? clamp(0.3900815788 * log(t) - 0.6318414438, 0.0, 1.0) : clamp(1.129890861 * pow(t - 60.0, -0.0755148492), 0.0, 1.0);
+  float b = t >= 66.0 ? 1.0 : (t <= 19.0 ? 0.0 : clamp(0.5432067891 * log(t - 10.0) - 1.19625408914, 0.0, 1.0));
+  return vec3(r, g, b);
+}
+vec3 faceDir(float face, vec2 f) {
+  if (face < 0.5) return vec3(1.0, f.x, f.y);
+  if (face < 1.5) return vec3(-1.0, f.x, f.y);
+  if (face < 2.5) return vec3(f.x, 1.0, f.y);
+  if (face < 3.5) return vec3(f.x, -1.0, f.y);
+  if (face < 4.5) return vec3(f.x, f.y, 1.0);
+  return vec3(f.x, f.y, -1.0);
+}
+// The faint galaxy band, a surface brightness: lensing keeps it, the shift g scales it by g⁴.
+vec3 galaxy(vec3 d, float g) {
+  vec3 nb = normalize(vec3(0.35, 1.0, 0.25));
+  float t = dot(d, nb);
+  float band = exp(-t * t / 0.03);
+  float n = vnoise3(d * 5.0) * 0.6 + vnoise3(d * 13.0) * 0.4;
+  float dust = smoothstep(0.45, 0.7, vnoise3(d * 9.0 + 4.0));
+  vec3 tint = vec3(0.75, 0.8, 1.0) * bbColor(6500.0 * g) / bbColor(6500.0);
+  return band * (0.05 + 0.10 * n) * (1.0 - 0.7 * dust) * tint * min(pow(g, 4.0), 1e4) + vec3(0.006, 0.008, 0.016);
+}
+// Real stars are points. d is where this pixel's ray ends up on the sky, ddx and ddy how d changes
+// to the next pixel (screen derivatives). A star's image stays a ~1 px spot: the star's offset
+// from d is turned back into pixels through [ddx ddy], and its light is multiplied by the
+// magnification μ = (the pixel's solid angle) / (the patch of sky the pixel sees) and by g⁴ for the
+// shift g of its light (g > 1: blueshift); its colour temperature is multiplied by g.
+// μ is capped at 300 (a real star's size caps it too).
+vec3 pointStars(vec3 d, vec3 ddx, vec3 ddy, float pixSA, float g) {
+  float a11 = dot(ddx, ddx), a12 = dot(ddx, ddy), a22 = dot(ddy, ddy);
+  float det = a11 * a22 - a12 * a12;
+  float skySA = length(cross(ddx, ddy));
+  if (!(skySA > 0.0) || !(det > 0.0)) return vec3(0.0);
+  float mu = min(pixSA / skySA, 300.0);
+  float boost = min(pow(g, 4.0), 1e4);
+  float reach = 3.5 * sqrt(max(a11, a22));
+  vec3 a = abs(d);
+  vec2 f; float face;
+  if (a.x >= a.y && a.x >= a.z) { f = d.yz / a.x; face = d.x > 0.0 ? 0.0 : 1.0; }
+  else if (a.y >= a.z) { f = d.xz / a.y; face = d.y > 0.0 ? 2.0 : 3.0; }
+  else { f = d.xy / a.z; face = d.z > 0.0 ? 4.0 : 5.0; }
+  vec3 col = vec3(0.0);
+  for (int i = 0; i < 3; i++) {
+    float N = i == 0 ? 36.0 : (i == 1 ? 90.0 : 220.0);
+    vec2 g0 = floor((f * 0.5 + 0.5) * N);
+    for (int j = 0; j < 9; j++) {
+      vec2 c = g0 + vec2(float(j % 3) - 1.0, float(j / 3) - 1.0);
+      if (c.x < 0.0 || c.y < 0.0 || c.x >= N || c.y >= N) continue;
+      vec2 key = c + vec2(face * 631.0 + float(i) * 97.0, float(i) * 53.0);
+      if (hash(key) < (i == 0 ? 0.55 : 0.75)) continue;
+      vec2 pos = c + 0.2 + 0.6 * vec2(hash(key + 3.1), hash(key + 7.7));
+      vec3 sdir = normalize(faceDir(face, pos / N * 2.0 - 1.0));
+      vec3 del = sdir - d;
+      del -= dot(del, d) * d;
+      if (dot(del, del) > reach * reach) continue;
+      vec2 b = vec2(dot(ddx, del), dot(ddy, del));
+      vec2 u = vec2(a22 * b.x - a12 * b.y, a11 * b.y - a12 * b.x) / det;   // offset in pixels
+      float w = exp(-dot(u, u) / (2.0 * 0.36));                              // a spot of σ = 0.6 px
+      if (w < 1e-4) continue;
+      float bright = pow(hash(key + 11.3), 6.0) * (i == 0 ? 6.0 : 3.0) + 0.15;
+      float T = mix(3200.0, 12000.0, pow(hash(key + 19.9), 1.5));
+      col += bbColor(T * g) * bright * w;
+    }
+  }
+  return col * mu * boost;
+}
+// The sky behind a traced ray: point stars and the galaxy band when the neighbouring pixels' rays
+// escaped too (so the derivatives mean something), else the band alone.
+vec3 lensedSky(vec3 d, bool smoothHere, vec3 ddx, vec3 ddy, float pixSA, float g) {
+  vec3 col = galaxy(d, g);
+  if (smoothHere) col += pointStars(d, ddx, ddy, pixSA, g);
   return col;
 }
 
@@ -205,7 +285,14 @@ void main() {
     if (!escaped) captured = true;
   }
 
-  if (!captured) col += trans * sky(normalize(v));
+  // where the ray ends up on the sky, and how that changes from pixel to pixel (point stars)
+  vec3 sd = captured ? vec3(0.0) : normalize(v);
+  vec3 ddx = dFdx(sd), ddy = dFdy(sd);
+  float esc = captured ? 0.0 : 1.0;
+  bool smoothHere = fwidth(esc) == 0.0 && dot(ddx, ddx) < 0.04 && dot(ddy, ddy) < 0.04;
+  float pixSA = uPix * uPix / pow(1.0 + dot(uv, uv), 1.5);
+  float gStar = uShift > 0.5 ? 1.0 / sqrt(max(1.0 - 1.0 / rcam, 1e-4)) : 1.0;
+  if (!captured) col += trans * (uSky == 1 ? gridSky(sd) : lensedSky(sd, smoothHere, ddx, ddy, pixSA, gStar));
   col = col / (1.0 + col * 0.25);       // soft tone map
   col = pow(col, vec3(1.0 / 1.1));
   outColor = vec4(col, 1.0);

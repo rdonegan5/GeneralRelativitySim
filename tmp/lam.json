@@ -1,0 +1,5 @@
+{ "gpu": true, "shots": [
+ { "url": "http://localhost:5199/play.html?l=4#s=lambda&step=1&ql=high&play=0&ah=0", "out": "shots/play-lambda.png", "width": 1440, "height": 900, "wait": 3000 },
+ { "url": "http://localhost:5199/play.html?l=5#s=naked&step=1&ql=high&play=0&ah=0", "out": "shots/play-naked.png", "width": 1440, "height": 900, "wait": 3000, "result": "document.getElementById('badge').textContent" },
+ { "url": "http://localhost:5199/play.html?l=6#s=charge&step=1&ql=high&play=0&ah=0", "out": "shots/play-charge.png", "width": 1440, "height": 900, "wait": 3000, "result": "document.getElementById('camNote').textContent + ' || ' + document.getElementById('validity').textContent" }
+]}

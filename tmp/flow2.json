@@ -1,0 +1,8 @@
+{ "gpu": true, "shots": [
+ { "url": "http://localhost:5199/play.html?f=3#mode=real&m=10&chi=0.6&r=30&th=1.45&ql=med&play=0&ah=0", "out": "shots/dbg3.png", "width": 800, "height": 500, "wait": 1500,
+   "js": "__play.openConstants(); document.getElementById('gIn').value = 0.5; __play.previewConstants(); const s = document.querySelector('[data-p=chi]'); s.value = 0.8; s.dispatchEvent(new Event('input', {bubbles: true})); window.__p = {chi: __play.state.chi, pending: !!__play.state.pending}; document.getElementById('constDlg').close('apply');",
+   "result": "JSON.stringify(window.__p)" },
+ { "out": "shots/dbg4.png", "width": 800, "height": 500, "wait": 800,
+   "js": "window.__a = {r: __play.state.rM, mode: __play.state.mode, Gx: __play.state.constants.G / 6.6743e-11, chi: __play.state.chi}; const s = document.querySelector('[data-p=chi]'); s.value = 1.1; s.dispatchEvent(new Event('input', {bubbles: true})); window.__b = {chi: __play.state.chi, badge: document.getElementById('badge').textContent}; __play.setMode('real'); const t = document.querySelector('[data-p=chi]'); t.value = 1.1; t.dispatchEvent(new Event('input', {bubbles: true}));",
+   "result": "JSON.stringify({applied: window.__a, whatif: window.__b, real: {mode: __play.state.mode, Gx: __play.state.constants.G / 6.6743e-11, chi: __play.state.chi, r: __play.state.rM, msg: document.getElementById('guardMsg').textContent}})" }
+]}

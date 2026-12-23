@@ -1,0 +1,446 @@
+// Built from core/kerr.ts by scripts/build-core.mjs. Edit the .ts file, not this one.
+// Kerr–Newman–de Sitter (Carter 1968) in Boyer–Lindquist coordinates: light rays and circular
+// orbits from the exact, separable Hamiltonian. This is the JS twin of the Play view's shader:
+// node tests it against closed forms (photon orbits, ISCO, critical impact parameters, the
+// Schwarzschild shadow) and against the general curvature pipeline's metric.
+//
+//   ds² = −Δr/(Ξ²Σ) (dt − a sin²θ dφ)² + Δθ sin²θ/(Ξ²Σ) (a dt − (r²+a²) dφ)² + Σ (dr²/Δr + dθ²/Δθ)
+//   Σ = r² + a² cos²θ,  Δr = (r²+a²)(1 − Λr²/3) − 2Mr + Q²,  Δθ = 1 + Λa²cos²θ/3,  Ξ = 1 + Λa²/3
+//
+// Geometric units (G = c = 1); any length unit, as long as M, a, Q, r share it and Λ is 1/length².
+// For a = 0 it is Reissner–Nordström–de Sitter, for Λ = 0 Kerr–Newman, for Q = 0 Kerr–de Sitter.
+
+import { polyRoots } from './linalg.js?v=202612230448';
+
+                       
+            
+                                                                     
+            
+                                     
+            
+                                          
+                 
+ 
+
+                        
+                
+             
+              
+             
+            
+            
+ 
+
+export function funcs(h      , r        , th        )        {
+  const { M, a, Q, Lambda: L } = h;
+  const s = Math.sin(th), c = Math.cos(th);
+  const a2 = a * a;
+  return {
+    Sigma: r * r + a2 * c * c,
+    Dr: (r * r + a2) * (1 - (L * r * r) / 3) - 2 * M * r + Q * Q,
+    Dth: 1 + (L * a2 * c * c) / 3,
+    Xi: 1 + (L * a2) / 3,
+    s,
+    c,
+  };
+}
+
+/** g_μν at (r, θ), coordinates (t, r, θ, φ). */
+export function metric(h      , r        , th        )             {
+  const { Sigma, Dr, Dth, Xi, s } = funcs(h, r, th);
+  const a = h.a, s2 = s * s, k = 1 / (Xi * Xi * Sigma), A = r * r + a * a;
+  const gtt = k * (-Dr + Dth * a * a * s2);
+  const gtp = k * a * s2 * (Dr - Dth * A);
+  const gpp = k * s2 * (Dth * A * A - Dr * a * a * s2);
+  return [
+    [gtt, 0, 0, gtp],
+    [0, Sigma / Dr, 0, 0],
+    [0, 0, Sigma / Dth, 0],
+    [gtp, 0, 0, gpp],
+  ];
+}
+
+/** g^μν at (r, θ), read off the Hamiltonian 2Σ H = Δr p_r² + Δθ p_θ² − Ξ²P²/Δr + Ξ²T²/(Δθ sin²θ). */
+export function inverseMetric(h      , r        , th        )             {
+  const { Sigma, Dr, Dth, Xi, s } = funcs(h, r, th);
+  const a = h.a, s2 = s * s, A = r * r + a * a, X2 = Xi * Xi;
+  // P = A p_t + a p_φ,  T = a s² p_t + p_φ
+  const tt = (X2 / Sigma) * (-(A * A) / Dr + (a * a * s2) / Dth);
+  const tp = (X2 / Sigma) * (-(A * a) / Dr + a / Dth);
+  const pp = (X2 / Sigma) * (-(a * a) / Dr + 1 / (Dth * s2));
+  return [
+    [tt, 0, 0, tp],
+    [0, Dr / Sigma, 0, 0],
+    [0, 0, Dth / Sigma, 0],
+    [tp, 0, 0, pp],
+  ];
+}
+
+/** Positive real roots of Δr = 0, ascending: inner (Cauchy), outer (event) and, with Λ > 0, the cosmological horizon. */
+export function horizonRoots(h      )           {
+  const { M, a, Q, Lambda: L } = h;
+  // −(Λ/3) r⁴ + 0 r³ + (1 − Λa²/3) r² − 2M r + (a² + Q²)
+  const coeffs = L !== 0 ? [-L / 3, 0, 1 - (L * a * a) / 3, -2 * M, a * a + Q * Q] : [1 - (L * a * a) / 3, -2 * M, a * a + Q * Q];
+  const scale = Math.max(Math.abs(M), Math.abs(a), Math.abs(Q), L > 0 ? 1 / Math.sqrt(L) : 0, 1e-300);
+  const out           = [];
+  for (const z of polyRoots(coeffs)) {
+    if (Math.abs(z.im) > 1e-7 * scale || z.re <= 0) continue;
+    // polish with Newton on Δr
+    let r = z.re;
+    for (let i = 0; i < 30; i++) {
+      const d = funcs(h, r, Math.PI / 2).Dr;
+      const dd = dDr(h, r);
+      if (dd === 0) break;
+      const step = d / dd;
+      r -= step;
+      if (Math.abs(step) < 1e-15 * r) break;
+    }
+    out.push(r);
+  }
+  out.sort((x, y) => x - y);
+  // merge doubled roots (extremal holes)
+  return out.filter((r, i) => i === 0 || Math.abs(r - out[i - 1]) > 1e-9 * scale);
+}
+
+                           
+                                                                                             
+                       
+                       
+                                              
+                       
+ 
+
+export function horizons(h      )           {
+  const roots = horizonRoots(h);
+  if (h.Lambda > 0) {
+    // Δr → −∞ at large r: the largest root is the cosmological horizon, the next the event horizon
+    // (with a = Q = 0 the inner root sits at r = 0 and is not listed)
+    const n = roots.length;
+    if (n >= 2) return { inner: n >= 3 ? roots[n - 3] : null, outer: roots[n - 2], cosmo: roots[n - 1] };
+    if (n === 1) return { inner: null, outer: null, cosmo: roots[0] };
+    return { inner: null, outer: null, cosmo: null };
+  }
+  if (roots.length >= 2) return { inner: roots[roots.length - 2], outer: roots[roots.length - 1], cosmo: null };
+  if (roots.length === 1) return { inner: null, outer: roots[0], cosmo: null };
+  return { inner: null, outer: null, cosmo: null };
+}
+
+export const dDr = (h      , r        ) => 2 * r * (1 - (h.Lambda * r * r) / 3) - ((2 * h.Lambda * r) / 3) * (r * r + h.a * h.a) - 2 * h.M;
+
+// ------------------------------------------------------------------ light rays
+// State y = [t, r, θ, φ, p_r, p_θ]; p_t and p_φ are constants of motion.
+
+export function rayDerivs(h      , pt        , pp        , y                   , out                         )       {
+  const r = y[1], th = y[2], pr = y[4], pth = y[5];
+  const a = h.a, L = h.Lambda;
+  const { Sigma, Dr, Dth, Xi, s, c } = funcs(h, r, th);
+  const X2 = Xi * Xi, A = r * r + a * a;
+  const s2 = Math.max(s * s, 1e-300);
+  const P = A * pt + a * pp;
+  const T = a * s2 * pt + pp;
+  const D = Dth * s2;
+  const N = Dr * pr * pr + Dth * pth * pth - (X2 * P * P) / Dr + (X2 * T * T) / D;
+  out[0] = (X2 / Sigma) * (-(P * A) / Dr + (T * a) / Dth);
+  out[1] = (Dr * pr) / Sigma;
+  out[2] = (Dth * pth) / Sigma;
+  out[3] = (X2 / Sigma) * (-(P * a) / Dr + T / D);
+  const dDrr = dDr(h, r);
+  const dNr = dDrr * pr * pr - X2 * ((4 * r * pt * P) / Dr - (P * P * dDrr) / (Dr * Dr));
+  const dDth = (-2 * L * a * a * c * s) / 3;
+  const dD = dDth * s2 + 2 * Dth * s * c;
+  const dT = 2 * a * s * c * pt;
+  const dNth = dDth * pth * pth + X2 * ((2 * T * dT) / D - (T * T * dD) / (D * D));
+  const dSr = 2 * r, dSth = -2 * a * a * c * s;
+  out[4] = -dNr / (2 * Sigma) + (N * dSr) / (2 * Sigma * Sigma);
+  out[5] = -dNth / (2 * Sigma) + (N * dSth) / (2 * Sigma * Sigma);
+}
+
+/** H = ½ g^μν p_μ p_ν; zero on light rays. */
+export function hamiltonian(h      , pt        , pp        , y                   )         {
+  const g = inverseMetric(h, y[1], y[2]);
+  const p = [pt, y[4], y[5], pp];
+  let H = 0;
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) H += g[i][j] * p[i] * p[j];
+  return H / 2;
+}
+
+/** Zero-angular-momentum observer at (r, θ): 4-velocity and orthonormal spatial legs, all contravariant. */
+export function zamo(h      , r        , th        ) {
+  const g = metric(h, r, th);
+  const gi = inverseMetric(h, r, th);
+  if (!(gi[0][0] < 0)) return null; // beyond a horizon: no ZAMO
+  const alpha = Math.sqrt(-1 / gi[0][0]);
+  const omega = -g[0][3] / g[3][3];
+  const u = [1 / alpha, 0, 0, omega / alpha];
+  const er = [0, 1 / Math.sqrt(g[1][1]), 0, 0];
+  const eth = [0, 0, 1 / Math.sqrt(g[2][2]), 0];
+  const eph = [0, 0, 0, 1 / Math.sqrt(g[3][3])];
+  return { alpha, omega, u, er, eth, eph, g };
+}
+
+/**
+ * Start a ray backwards from a ZAMO camera at (r, θ, φ): the pixel sees light arriving from the
+ * local unit direction n = (n_r, n_θ, n_φ) (outward, south, east). The traced tangent is
+ * k = −u + n (past-directed), so k·u = 1 and the redshift to an emitter with velocity v is 1/(k·v).
+ */
+export function launch(h      , r        , th        , phi        , n                          , poleSnap = POLE_SNAP) {
+  const z = zamo(h, r, th);
+  if (!z) return null;
+  let [nr, nth, nph] = n;
+  // Θ(θ) = Δθ p_θ² + Ξ²T²/(Δθ sin²θ) is a constant of motion, so the ray's closest approach to
+  // the axis is sin θ_min ≈ Ξ|p_φ|/√Θ. Rays passing closer than poleSnap are traced with p_φ = 0
+  // (straight over the pole): the swing round the axis is only a coordinate effect, and the
+  // change of direction is below poleSnap radians.
+  if (nph !== 0 && poleSnap > 0) {
+    const f = funcs(h, r, th);
+    const sq = Math.sqrt(z.g[3][3]);
+    const pp = nph * sq, pth = nth * Math.sqrt(z.g[2][2]);
+    const pt = z.alpha + (nph * z.g[0][3]) / sq;
+    const T = h.a * f.s * f.s * pt + pp;
+    const Theta = f.Dth * pth * pth + (f.Xi * f.Xi * T * T) / (f.Dth * f.s * f.s);
+    if (f.Xi * Math.abs(pp) < poleSnap * Math.sqrt(Theta)) {
+      const k = 1 / Math.hypot(nr, nth);
+      nr *= k;
+      nth *= k;
+      nph = 0;
+    }
+  }
+  // lowered: a ZAMO has u_φ = 0 and u_t = −α, so these are exact (rays in the meridian get p_φ = 0)
+  const sq = Math.sqrt(z.g[3][3]);
+  const pt = z.alpha + (nph * z.g[0][3]) / sq;
+  const pp = nph * sq;
+  return { pt, pp, y: [0, r, th, phi, nr * Math.sqrt(z.g[1][1]), nth * Math.sqrt(z.g[2][2])], zamo: z };
+}
+
+/**
+ * A camera falling freely from rest far away with no angular momentum: E = 1, L = 0 and Carter's
+ * Q = 0 (a "raindrop"). In Kerr–Newman it keeps θ fixed, and relative to the ZAMO there it moves
+ * straight inward with γ = 1/α (its energy per unit mass in the ZAMO's frame is (E − ωL)/α).
+ * Only for Λ = 0 (with Λ there is no "rest far away") and outside the outer horizon, where the
+ * Boyer–Lindquist coordinates hold. u = dx^μ/dτ; v, γ and 1 − v (kept apart for precision near
+ * the horizon) are its speed relative to the ZAMO.
+ */
+export function rainDrop(h      , r        , th        ) {
+  if (h.Lambda !== 0) return null;
+  const z = zamo(h, r, th);
+  if (!z) return null;
+  const { Sigma, Dr, s } = funcs(h, r, th);
+  const a = h.a, A = r * r + a * a, W = 2 * h.M * r - h.Q * h.Q;
+  if (!(W > 0) || !(Dr > 0)) return null;
+  const u = [(A * A / Dr - a * a * s * s) / Sigma, -Math.sqrt(A * W) / Sigma, 0, (a * W) / (Dr * Sigma)];
+  const v = Math.sqrt(Math.max(0, 1 - z.alpha * z.alpha));
+  return { u, v, gamma: 1 / z.alpha, oneMinusV: (z.alpha * z.alpha) / (1 + v), zamo: z };
+}
+
+/**
+ * A camera moving straight inward at speed v relative to the ZAMO sees light arriving from its own
+ * local direction nCam = (n_r, n_θ, n_φ). Returns the direction n the ZAMO sees it from, and E,
+ * the light's energy for the ZAMO per unit energy for the camera: E = γ(1 + v n_r). The play
+ * shader does the same sums (1 + n_r and 1 − v kept apart for precision).
+ */
+export function aberrateInward(nCam                          , v        , gamma        , oneMinusV = 1 - v) {
+  const [x, y, zc] = nCam;
+  const onePlusX = x < -0.5 ? (y * y + zc * zc) / (1 - x) : 1 + x;
+  const E = gamma * (oneMinusV + v * onePlusX);
+  const nx = (gamma * (onePlusX - oneMinusV)) / E, ny = y / E, nz = zc / E;
+  const k = 1 / Math.hypot(nx, ny, nz);
+  return { n: [nx * k, ny * k, nz * k]                            , E };
+}
+
+/** rays passing closer than this (sin θ) to the spin axis are traced over the pole */
+export const POLE_SNAP = 1e-3;
+
+                           
+                
+                         
+             
+                                                  
+            
+            
+ 
+
+/** Derivatives of the equatorial metric functions with respect to r, Ξ² r² stripped off: [g_tt', g_tφ', g_φφ']. */
+function equatorialSlopes(h      , r        ) {
+  const a = h.a;
+  const D = funcs(h, r, Math.PI / 2).Dr;
+  const Dp = dDr(h, r);
+  const A = a * a - D, Ap = -Dp;
+  const B = a * (D - r * r - a * a), Bp = a * (Dp - 2 * r);
+  const C = (r * r + a * a) ** 2 - D * a * a, Cp = 4 * r * (r * r + a * a) - Dp * a * a;
+  // d/dr (X / r²) ∝ X' r − 2X
+  return [Ap * r - 2 * A, Bp * r - 2 * B, Cp * r - 2 * C];
+}
+
+/** Circular equatorial geodesic at r going round in the +φ sense (prograde for a > 0), or null. */
+export function circular(h      , r        )                  {
+  const [A, B, C] = equatorialSlopes(h, r);
+  const disc = B * B - A * C;
+  if (disc < 0 || C === 0) return null;
+  const w1 = (-B + Math.sqrt(disc)) / C, w2 = (-B - Math.sqrt(disc)) / C;
+  const Omega = Math.max(w1, w2);
+  const g = metric(h, r, Math.PI / 2);
+  const norm = -(g[0][0] + 2 * Omega * g[0][3] + Omega * Omega * g[3][3]);
+  if (!(norm > 0)) return null;
+  const ut = 1 / Math.sqrt(norm);
+  return { Omega, ut, E: -(g[0][0] + Omega * g[0][3]) * ut, L: (g[0][3] + Omega * g[3][3]) * ut };
+}
+
+/** Radius of the circular photon orbit in the +φ sense (where the circular orbits stop being timelike). */
+export function photonOrbit(h      )                {
+  const H = horizons(h);
+  const lo0 = H.outer ?? 1e-6 * Math.abs(h.M);
+  const hi0 = (H.cosmo ?? 1e9 * h.M) * 0.999;
+  // scan outward from the horizon for the first radius with a timelike circular orbit
+  let lo = lo0 * 1.000001, hi = NaN;
+  for (let r = lo; r < hi0; r *= 1.02) {
+    if (circular(h, r)) { hi = r; break; }
+    lo = r;
+  }
+  if (!Number.isFinite(hi)) return null;
+  for (let i = 0; i < 200 && hi - lo > 1e-14 * hi; i++) {
+    const m = (lo + hi) / 2;
+    if (circular(h, m)) hi = m; else lo = m;
+  }
+  return hi;
+}
+
+/** Innermost stable circular orbit in the +φ sense: the minimum of E(r) on circular orbits. */
+export function isco(h      )                {
+  const rp = photonOrbit(h);
+  if (rp === null) return null;
+  const top = Math.min(1e4 * Math.abs(h.M), (horizons(h).cosmo ?? Infinity) * 0.99);
+  const E = (r        ) => circular(h, r)?.E ?? Infinity;
+  let prev = E(rp * 1.0001), r = rp * 1.0001;
+  for (let x = r * 1.01; x < top; x *= 1.01) {
+    const e = E(x);
+    // circular orbits end (e.g. Λ's push beats gravity) before E turns up: none is stable
+    if (e === Infinity) return null;
+    if (e > prev) {
+      // minimum between x/1.0201 and x: golden-section
+      let lo = x / 1.0201, hi = x;
+      const g = (Math.sqrt(5) - 1) / 2;
+      let c = hi - g * (hi - lo), d = lo + g * (hi - lo);
+      for (let i = 0; i < 200 && hi - lo > 1e-12 * hi; i++) {
+        if (E(c) < E(d)) hi = d; else lo = c;
+        c = hi - g * (hi - lo);
+        d = lo + g * (hi - lo);
+      }
+      return (lo + hi) / 2;
+    }
+    prev = e;
+    r = x;
+  }
+  return null;
+}
+
+/** Kerr (Q = Λ = 0) closed forms, for the tests and for display. */
+export const kerrClosed = {
+  /** Bardeen, Press & Teukolsky 1972; a > 0 prograde, a < 0 retrograde (orbit in +φ) */
+  isco(M        , a        ) {
+    const chi = a / M;
+    const z1 = 1 + Math.cbrt(1 - chi * chi) * (Math.cbrt(1 + chi) + Math.cbrt(1 - chi));
+    const z2 = Math.sqrt(3 * chi * chi + z1 * z1);
+    return M * (3 + z2 - Math.sign(chi || 1) * Math.sqrt((3 - z1) * (3 + z1 + 2 * z2)));
+  },
+  photonOrbit(M        , a        ) {
+    return 2 * M * (1 + Math.cos((2 / 3) * Math.acos(-a / M)));
+  },
+  /** critical equatorial impact parameter |L/E| of rays going round in the +φ sense */
+  criticalB(M        , a        ) {
+    return -a + 6 * M * Math.cos((1 / 3) * Math.acos(-a / M));
+  },
+};
+
+                                                              
+
+                               
+                                      
+               
+                    
+                      
+                   
+                        
+                 
+                                                                    
+                                       
+ 
+
+                            
+                       
+                
+              
+             
+             
+                                                                                                          
+                                 
+                    
+ 
+
+const scratch = Array.from({ length: 5 }, () => new Float64Array(6));
+
+/** RK4 along the ray with an adaptive step; the shader runs the same loop in float32. */
+export function traceRay(h      , pt        , pp        , y0          , opts               = {})            {
+  const H = horizons(h);
+  const eta = opts.eta ?? 0.02;
+  const maxSteps = opts.maxSteps ?? 20000;
+  const M = Math.abs(h.M) || 1;
+  const rEsc = Math.min(opts.rEscape ?? 1000 * M, (H.cosmo ?? Infinity) * 0.95);
+  const rCap = H.outer !== null ? H.outer * (1 + 1e-3) + 1e-4 * M : 0;
+  const y = Float64Array.from(y0);
+  const [k1, k2, k3, k4, tmp] = scratch;
+  const path                         = opts.path ? [Array.from(y)] : undefined;
+  let steps = 0;
+  for (; steps < maxSteps; steps++) {
+    const r = y[1];
+    if (H.outer !== null && r < rCap) return { end: 'horizon', steps, y: Array.from(y), pt, pp, path };
+    if (H.outer === null && funcs(h, r, y[2]).Sigma < 1e-4 * M * M) return { end: 'singular', steps, y: Array.from(y), pt, pp, path };
+    rayDerivs(h, pt, pp, y, k1);
+    if (r > rEsc && k1[1] > 0) {
+      const { s, c } = funcs(h, r, y[2]);
+      const cp = Math.cos(y[3]), sp = Math.sin(y[3]);
+      const vr = k1[1], vth = r * k1[2], vph = r * s * k1[3];
+      const dx = vr * s * cp + vth * c * cp - vph * sp;
+      const dy = vr * s * sp + vth * c * sp + vph * cp;
+      const dz = vr * c - vth * s;
+      const l = Math.hypot(dx, dy, dz);
+      return { end: 'sky', steps, y: Array.from(y), pt, pp, dir: [dx / l, dy / l, dz / l], path };
+    }
+    // step: a fixed fraction of the distance to the horizon (or of r) and of a radian of angle
+    const dist = H.outer !== null ? Math.max(r - H.outer, 1e-3 * M) : Math.max(r, 1e-3 * M);
+    const distC = H.cosmo !== null ? Math.max(H.cosmo - r, 1e-3 * M) : Infinity;
+    // near the axis a ray with p_φ ≠ 0 meets a narrow centrifugal barrier: shrink the θ step there
+    const sAbs = Math.abs(Math.sin(y[2]));
+    const pole = pp !== 0 ? Math.max(1, 0.2 / Math.max(sAbs, POLE_SNAP)) : 1;
+    // …and φ, which swings by ~π while passing the axis
+    const rate = Math.abs(k1[1]) / Math.min(dist, r, distC) + Math.abs(k1[2]) * pole + Math.abs(k1[3]) * (pp !== 0 ? Math.max(sAbs, 0.2) : sAbs) + 1e-12;
+    const dl = eta / rate;
+    for (let i = 0; i < 6; i++) tmp[i] = y[i] + 0.5 * dl * k1[i];
+    rayDerivs(h, pt, pp, tmp, k2);
+    for (let i = 0; i < 6; i++) tmp[i] = y[i] + 0.5 * dl * k2[i];
+    rayDerivs(h, pt, pp, tmp, k3);
+    for (let i = 0; i < 6; i++) tmp[i] = y[i] + dl * k3[i];
+    rayDerivs(h, pt, pp, tmp, k4);
+    const c0 = Math.cos(y[2]);
+    for (let i = 0; i < 6; i++) tmp[i] = y[i] + (dl / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]);
+    const c1 = Math.cos(tmp[2]);
+    // the equator is cos θ = 0 (θ may run past a pole: (−θ, φ + π) is the same point)
+    if (opts.disk && c0 * c1 < 0) {
+      const f = c0 / (c0 - c1);
+      const rx = y[1] + f * (tmp[1] - y[1]);
+      if (rx >= opts.disk.rIn && rx <= opts.disk.rOut) {
+        for (let i = 0; i < 6; i++) y[i] = y[i] + f * (tmp[i] - y[i]);
+        return { end: 'disk', steps: steps + 1, y: Array.from(y), pt, pp, path };
+      }
+    }
+    y.set(tmp);
+    if (path) path.push(Array.from(y));
+  }
+  return { end: 'steps', steps, y: Array.from(y), pt, pp, path };
+}
+
+/** Redshift factor g = ν_seen / ν_emitted for gas on the +φ circular orbit through the ray's end (traced with k·u_cam = 1). */
+export function diskRedshift(h      , ray           )                {
+  const c = circular(h, ray.y[1]);
+  if (!c) return null;
+  return 1 / (c.ut * (ray.pt + c.Omega * ray.pp));
+}

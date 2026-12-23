@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#05060a" />
+    <title>Many bodies · General Relativity Simulator</title>
+    <meta name="description" content="A post-Newtonian sandbox: place stars and black holes, watch orbits precess and binaries spiral in by gravitational waves (1PN Einstein–Infeld–Hoffmann + 2.5PN radiation reaction), checked against Mercury, S2 and Peters." />
+    <link rel="stylesheet" href="style.css?v=202612230448" />
+    <link rel="stylesheet" href="workbench.css?v=202612230448" />
+    <link rel="stylesheet" href="play.css?v=202612230448" />
+    <link rel="stylesheet" href="sandbox.css?v=202612230448" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="favicon.svg?v=202612230448" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-180.png" />
+  </head>
+  <body class="play sandbox">
+    <canvas id="view" aria-label="Top-down view of the bodies. Drag to pan (or to place, with a placing tool), scroll or pinch to zoom."></canvas>
+    <p id="nogl" class="nogl" hidden></p>
+
+    <header id="topbar" class="edge edge-top">
+      <b class="title">Many bodies</b>
+      <div class="seg small" id="mode" role="radiogroup" aria-label="Validity mode">
+        <button role="radio" data-mode="real" aria-checked="true">Real</button>
+        <button role="radio" data-mode="whatif" aria-checked="false">What-if</button>
+      </div>
+      <span class="badge" id="badge">Real</span>
+      <span class="badge approx" id="approx" title="Post-Newtonian: an expansion in v/c and GM/(rc²), not an exact solution">Approximate: 1PN + 2.5PN</span>
+      <span class="badge" id="pnBadge" title="The post-Newtonian parameter: the largest GM/(rc²) or v²/c² in the system">PN ok</span>
+      <nav class="pages" aria-label="Pages">
+        <a href="./">Home</a>
+        <a href="play.html">Play</a>
+        <a href="learn.html">Learn</a>
+        <a href="workbench.html">Workbench</a>
+        <a href="sandbox.html" aria-current="page">Many bodies</a>
+      </nav>
+      <button class="icon-btn" id="tourBtn" title="Show the tour of this page">?</button>
+      <button class="icon-btn mobile-only" id="shelfBtn" title="Controls">⚙</button>
+      <button class="icon-btn mobile-only" id="inspBtn" title="Readings">ⓘ</button>
+    </header>
+
+    <aside id="shelf" class="edge edge-left panel">
+      <h2>Scenarios</h2>
+      <div id="scenarios" class="mini-list"></div>
+      <p class="hint-sm" id="scText"></p>
+
+      <h3>Place</h3>
+      <div class="seg small tools" id="tool" role="radiogroup" aria-label="Tool">
+        <button role="radio" data-t="pan" aria-checked="true" title="Drag to pan">Pan</button>
+        <button role="radio" data-t="mass" aria-checked="false" title="Click for a circular orbit, drag to throw">Mass</button>
+        <button role="radio" data-t="test" aria-checked="false" title="A test particle: click for a circular orbit, drag to throw">Particle</button>
+        <button role="radio" data-t="ring" aria-checked="false" title="A ring of 48 test particles on circular orbits">Ring</button>
+      </div>
+      <div class="params">
+        <label class="param"><span class="top">New mass <b id="newMLbl"></b></span><input type="range" id="newM" min="-6" max="10" step="0.01" value="0" /></label>
+      </div>
+      <div class="row">
+        <div class="seg small" id="kind" role="radiogroup" aria-label="Kind">
+          <button role="radio" data-k="bh" aria-checked="true">Black hole</button>
+          <button role="radio" data-k="star" aria-checked="false">Star</button>
+        </div>
+        <label id="negWrap" hidden><input type="checkbox" id="neg" /> Negative mass</label>
+      </div>
+      <p class="hint-sm">Click: a circular orbit round the strongest pull there. Drag: throw it; the ring shows the circular speed.</p>
+      <div class="row"><button class="btn" id="clearBtn">Clear all</button><button class="btn" id="undoBtn">Remove last</button></div>
+
+      <h3>Physics</h3>
+      <div class="row"><label><input type="checkbox" id="pn1" checked /> 1PN (Einstein–Infeld–Hoffmann)</label></div>
+      <div class="row"><label><input type="checkbox" id="rr" checked /> 2.5PN radiation reaction</label></div>
+      <div class="row"><label><input type="checkbox" id="ghostOn" /> Newtonian ghost (faint)</label></div>
+      <div class="params">
+        <label class="param" id="cWrap"><span class="top">Speed of light <b id="cLbl"></b></span><input type="range" id="cIn" min="-3" max="0" step="0.01" value="0" /><span class="help">What-if only: a slower c makes everything more relativistic (precession grows as 1/c², radiation as 1/c⁵).</span></label>
+      </div>
+      <h3>View</h3>
+      <div class="row"><label><input type="checkbox" id="trails" checked /> Trails</label><button class="btn" id="fitBtn">Fit view</button></div>
+      <p class="hint-sm"><a href="play.html#s=binary&step=0">Two black holes, ray-traced, in Play →</a></p>
+    </aside>
+
+    <aside id="inspector" class="edge edge-right panel">
+      <h2>Readings</h2>
+      <dl class="kv" id="readings"></dl>
+      <h3>Measured vs predicted</h3>
+      <div id="pairs" class="pairs"></div>
+      <h3>Events</h3>
+      <ul id="events" class="events"></ul>
+      <h3>Validity</h3>
+      <p class="hint-sm" id="validity"></p>
+      <details class="hint-sm">
+        <summary>What is left out</summary>
+        <p>2PN and higher conservative terms; the 1PN × 2.5PN cross terms; spins (no frame dragging, no spin–orbit precession); tides and finite size, except that bodies which touch merge (mass and momentum kept; the 5% or so of mass radiated in a black-hole merger, its kick and the ringdown are not modelled). Radiation reaction is applied to every pair as if it were alone. Light is not traced here: the Play view does that, for one or two holes.</p>
+      </details>
+      <p class="hint-sm" id="engineInfo"></p>
+    </aside>
+
+    <footer id="timebar" class="edge edge-bottom">
+      <button class="icon-btn" id="playBtn" title="Play / pause">❚❚</button>
+      <label class="speed">
+        <input type="range" id="speed" min="-4" max="9" step="0.01" value="6" aria-label="Speed" />
+        <span id="speedLbl"></span>
+      </label>
+      <span class="simtime">Time <b id="simT">0 s</b></span>
+      <span class="hint-sm" id="lag"></span>
+      <button class="icon-btn" id="restartBtn" title="Restart the scenario">⟲</button>
+    </footer>
+
+    <div id="scalebar" class="scalebar" aria-hidden="true"><div class="bar" id="sbBar"></div><span id="sbLbl"></span></div>
+
+    <script>
+      (function () {
+        var shown = false;
+        function say(text) {
+          var el = document.getElementById('nogl');
+          if (!el || shown) return;
+          shown = true;
+          el.textContent = text;
+          el.hidden = false;
+        }
+        window.addEventListener('error', function (e) {
+          if (e && e.message) say('Something failed while starting: ' + e.message + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : ''));
+        });
+        setTimeout(function () {
+          if (window.__sandbox) return;
+          say(location.protocol === 'file:'
+            ? 'This page was opened as a file, and browsers block its scripts there. Use "Start GR Simulator.bat" (or npm start) and open http://localhost:5191/sandbox.html, or the online version.'
+            : 'The page\'s scripts did not start (an old browser, or a download was blocked). Try reloading.');
+        }, 6000);
+      })();
+    </script>
+    <script type="module" src="src/sandbox.js?v=202612230448"></script>
+  </body>
+</html>

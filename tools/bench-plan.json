@@ -1,0 +1,3 @@
+{ "gpu": true, "shots": [
+ { "url": "http://localhost:5191/bench.html?auto=all", "load": 1000, "js": "await new Promise(r=>{const t=setInterval(()=>{if(window.__bench?.done){clearInterval(t);r()}},1000)})", "wait": 500, "out": "shots/bench.png", "width": 1300, "height": 1000, "fullPage": true, "result": "window.__bench" }
+]}

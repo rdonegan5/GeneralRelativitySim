@@ -3,7 +3,8 @@
 //   node scripts/serve.mjs --open  → also opens GR Simulator in its own app window (Start GR Simulator.bat)
 //   --lan                          → also reachable from a phone on the same Wi-Fi
 //
-// The port is fixed so "Start GR Simulator.bat" can find an earlier start. Change it with PORT=...
+// Ports: 5191 first, then 5192 … 5199 if another program has it (PORT=... picks the first one to
+// try). A second start finds the GR Simulator already running on any of them and just opens it.
 import { createServer, get } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -13,10 +14,12 @@ import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const port = Number(process.env.PORT) || 5191;
+const firstPort = Number(process.env.PORT) || 5191;
+const ports = Array.from({ length: 9 }, (_, i) => firstPort + i);
 const open = process.argv.includes('--open');
 const lan = process.argv.includes('--lan');
-const url = `http://localhost:${port}/`;
+let port = firstPort;
+let url = `http://localhost:${port}/`;
 const types = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -27,6 +30,8 @@ const types = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.ico': 'image/x-icon',
+  '.py': 'text/plain; charset=utf-8',
+  '.wasm': 'application/wasm',
 };
 
 // Opens the app in its own window (Edge or Chrome "app" mode), or the default browser.
@@ -49,18 +54,34 @@ function lanAddresses() {
     .map((a) => `http://${a.address}:${port}/`);
 }
 
-// Is GR Simulator already being served on this port (an earlier start still running)?
-function alreadyRunning() {
+// What is on this port: 'gr' (GR Simulator, an earlier start still running), 'other' (another
+// program) or 'free'. Both 127.0.0.1 and ::1 are asked, since "localhost" can mean either.
+function askHost(host, p) {
   return new Promise((done) => {
-    const req = get(`${url}manifest.webmanifest`, { timeout: 1500 }, (res) => {
+    const req = get({ host, port: p, path: '/manifest.webmanifest', timeout: 1500 }, (res) => {
       let body = '';
       res.on('data', (c) => (body += c));
-      res.on('end', () => done(body.includes('"General Relativity Simulator"')));
+      res.on('end', () => done(body.includes('"General Relativity Simulator"') ? 'gr' : 'other'));
     });
-    req.on('error', () => done(false));
+    req.on('error', (e) => done(['ECONNREFUSED', 'EADDRNOTAVAIL', 'EAFNOSUPPORT', 'ENETUNREACH'].includes(e.code) ? 'free' : 'other'));
     req.on('timeout', () => {
       req.destroy();
-      done(false);
+      done('other');
+    });
+  });
+}
+async function whatIsOn(p) {
+  const seen = await Promise.all(['127.0.0.1', '::1'].map((h) => askHost(h, p)));
+  return seen.includes('gr') ? 'gr' : seen.includes('other') ? 'other' : 'free';
+}
+
+function listen(server, p) {
+  return new Promise((ok, fail) => {
+    const onError = (e) => fail(e);
+    server.once('error', onError);
+    server.listen(p, lan ? '0.0.0.0' : '127.0.0.1', () => {
+      server.off('error', onError);
+      ok();
     });
   });
 }
@@ -88,22 +109,35 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.on('error', async (e) => {
-  if (e.code === 'EADDRINUSE') {
-    if (await alreadyRunning()) {
-      console.log(`GR Simulator is already running at ${url}`);
-      if (open) openWindow();
-      process.exit(0);
-    }
-    console.error(`Port ${port} is used by another program, so GR Simulator can't start.`);
-    console.error('Close that program, or start with another port (set PORT=5192).');
-    process.exit(1);
+let started = false;
+for (const p of ports) {
+  const on = await whatIsOn(p);
+  if (on === 'gr') {
+    url = `http://localhost:${p}/`;
+    console.log(`GR Simulator is already running at ${url}`);
+    if (open) openWindow();
+    process.exit(0);
   }
-  throw e;
-});
-
-server.listen(port, lan ? '0.0.0.0' : '127.0.0.1', () => {
-  console.log(`GR Simulator is running at ${url}`);
-  if (lan) for (const a of lanAddresses()) console.log(`  on your phone (same Wi-Fi): ${a}`);
-  if (open) openWindow();
-});
+  if (on === 'other') {
+    console.log(`Port ${p} is used by another program; trying ${p + 1}.`);
+    continue;
+  }
+  try {
+    await listen(server, p);
+    port = p;
+    url = `http://localhost:${p}/`;
+    started = true;
+    break;
+  } catch (e) {
+    if (e.code !== 'EADDRINUSE' && e.code !== 'EACCES') throw e;
+    console.log(`Port ${p} can't be used (${e.code}); trying ${p + 1}.`);
+  }
+}
+if (!started) {
+  console.error(`Ports ${ports[0]} to ${ports.at(-1)} are all used by other programs, so GR Simulator can't start.`);
+  console.error('Close one of them, or start with another port: set PORT=6191 and start again.');
+  process.exit(1);
+}
+console.log(`GR Simulator is running at ${url}`);
+if (lan) for (const a of lanAddresses()) console.log(`  on your phone (same Wi-Fi): ${a}`);
+if (open) openWindow();

@@ -1,0 +1,8 @@
+{ "gpu": true, "shots": [
+ { "url": "http://localhost:5199/play.html?f=1#mode=real&m=10&chi=0.6&r=30&th=1.45&ql=med&play=0&ah=0", "out": "shots/play-const-preview.png", "width": 1440, "height": 900, "wait": 2000,
+   "js": "__play.openConstants(); document.getElementById('gIn').value = 0.5; __play.previewConstants();",
+   "result": "JSON.stringify({r: __play.state.rM, pending: !!__play.state.pending, badge: document.getElementById('badge').textContent, preview: document.getElementById('constPreview').innerText})" },
+ { "url": "http://localhost:5199/play.html?f=2#mode=real&m=10&chi=0.6&r=30&th=1.45&ql=med&play=0&ah=0", "out": "shots/dbg2.png", "width": 800, "height": 500, "wait": 1500,
+   "js": "__play.openConstants(); document.getElementById('gIn').value = 0.5; __play.previewConstants(); document.getElementById('constDlg').close('apply'); const s = document.querySelector('[data-p=chi]'); s.value = 1.1; s.dispatchEvent(new Event('input', {bubbles: true})); window.__r1 = {r: __play.state.rM, mode: __play.state.mode, G: __play.state.constants.G, chi: __play.state.chi}; __play.setMode('real'); const s2 = document.querySelector('[data-p=chi]'); s2.value = 1.1; s2.dispatchEvent(new Event('input', {bubbles: true}));",
+   "result": "JSON.stringify({after: window.__r1, real: {r: __play.state.rM, mode: __play.state.mode, G: __play.state.constants.G, chi: __play.state.chi, msg: document.getElementById('guardMsg').textContent}})" }
+]}

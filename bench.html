@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#05060a" />
+    <title>Benchmarks · General Relativity Simulator</title>
+    <meta name="description" content="Measured, not estimated: exact symbolic tensors with SymPy in the browser, generic-metric light tracing, and 1PN many-body gravity, on this device." />
+    <link rel="stylesheet" href="style.css?v=202612230448" />
+    <link rel="stylesheet" href="workbench.css?v=202612230448" />
+    <link rel="icon" href="favicon.svg?v=202612230448" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-180.png" />
+  </head>
+  <body>
+    <header class="brand">
+      <img src="favicon.svg?v=202612230448" alt="" width="34" height="34" />
+      <div>
+        <h1>Benchmarks</h1>
+        <p>The plan's performance numbers were estimates. This page measures them on your device.</p>
+      </div>
+      <nav class="pages" aria-label="Pages">
+        <a href="./">Home</a>
+        <a href="play.html">Play</a>
+        <a href="learn.html">Learn</a>
+        <a href="workbench.html">Workbench</a>
+        <a href="sandbox.html">Many bodies</a>
+        <a href="bench.html" aria-current="page">Benchmarks</a>
+      </nav>
+    </header>
+    <main class="bench">
+      <section class="card">
+        <div class="row">
+          <button class="btn primary" id="runAll" type="button">Run all (about a minute; SymPy downloads ~20 MB once)</button>
+          <button class="btn" id="runFast" type="button">Run the quick ones only</button>
+          <span class="hint-sm" id="status" role="status"></span>
+        </div>
+        <table id="summary">
+          <tr><th>What</th><th>Measured here</th><th>Plan's estimate</th><th>Reading</th></tr>
+        </table>
+        <p class="hint-sm" id="env"></p>
+      </section>
+
+      <section class="card">
+        <h3>1 · Exact symbolic tensors: SymPy in the browser (Pyodide)</h3>
+        <p class="hint-sm">Loads CPython + SymPy compiled to WebAssembly in a worker, then computes Christoffel, Riemann, Ricci, Einstein and Kretschmann symbolically. "simplify" is SymPy's full simplifier; "rational" only cancels fractions (exact, less tidy).</p>
+        <table id="t-sympy"><tr><th>Step</th><th>Time</th></tr></table>
+      </section>
+
+      <section class="card">
+        <h3>2 · Giac (GeoGebra's CAS) as WebAssembly</h3>
+        <p class="hint-sm" id="giac">Not measured: the npm package <code>giac</code> is a Node native addon (it ships C++ sources and <code>nodegiac.js</code>, no <code>.wasm</code>), and no versioned browser build is published on a CDN. Measuring it means building Giac with Emscripten ourselves (its docs pin emsdk 4.0.7), so it stays a fallback candidate, not a dependency.</p>
+      </section>
+
+      <section class="card">
+        <h3>3 · Generic-metric light tracing (WebGL2)</h3>
+        <p class="hint-sm">Every pixel integrates a null geodesic of the Kerr metric (spin 0.9) with RK4. The shader knows only the metric function g(x): it takes Christoffel symbols by finite differences of g and inverts g numerically at every stage, so the cost is the cost of any typed metric. Rendered in 8 strips (so the GPU watchdog never fires).</p>
+        <canvas id="lens" width="640" height="360"></canvas>
+        <table id="t-lens"><tr><th>Resolution</th><th>Steps / ray</th><th>Frame time</th><th>fps</th></tr></table>
+      </section>
+
+      <section class="card">
+        <h3>4 · Many bodies: first post-Newtonian (EIH) gravity</h3>
+        <p class="hint-sm">One evaluation of all accelerations with the Einstein–Infeld–Hoffmann 1PN equations (f64, single thread, plain JavaScript). An RK4 step costs four of these.</p>
+        <table id="t-nbody"><tr><th>Bodies N</th><th>Newton only</th><th>1PN (EIH)</th><th>RK4 step (1PN)</th></tr></table>
+      </section>
+
+      <section class="card">
+        <h3>5 · The workbench's own numbers (automatic differentiation)</h3>
+        <table id="t-ad"><tr><th>Metric</th><th>Curvature at one point</th><th>With the Bianchi self-check (3rd order)</th></tr></table>
+      </section>
+
+      <section class="card">
+        <h3>Raw results</h3>
+        <pre id="raw">{}</pre>
+      </section>
+    </main>
+    <script type="module" src="src/bench.js?v=202612230448"></script>
+  </body>
+</html>
