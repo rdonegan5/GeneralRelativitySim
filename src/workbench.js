@@ -1,7 +1,8 @@
 // Metric workbench UI. All maths lives in ./core (pure TypeScript core, built to JS);
 // this file only reads inputs, calls the core and draws the results.
-import * as C from './core/index.js?v=202612230448';
-import { firstRun, startTour } from './tour.js?v=202612230448';
+import * as C from './core/index.js?v=202612230948';
+import { firstRun, startTour } from './tour.js?v=202612230948';
+import { loadFormulas, formulasNow, loadKatex, precomputedNodes, sympyButton } from './formulas-view.js?v=202612230948';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, attrs = {}, ...kids) => {
@@ -174,7 +175,7 @@ function renderBadges(res) {
   }
   b.append(el('span', { class: 'badge exact', title: 'Forward-mode automatic differentiation in double precision: no step sizes, no truncation' }, 'Numbers: exact (AD, f64)'));
   const P = res.P;
-  const fstate = P?.kind === 'preset' ? (FORMULAS?.[P.preset.id]?.latex ? 'Formulas: exact (SymPy, precomputed)' : 'Formulas: exact on request') : 'Formulas: exact on request (SymPy)';
+  const fstate = P?.kind === 'preset' ? (formulasNow()?.[P.preset.id]?.latex ? 'Formulas: exact (SymPy, precomputed)' : 'Formulas: exact on request') : 'Formulas: exact on request (SymPy)';
   b.append(el('span', { class: 'badge exact' }, fstate));
   if (res.r?.frame) b.append(el('span', { class: 'badge', title: res.r.frame.note }, res.r.frame.kind === 'static' ? 'Observer: static' : 'Observer: Eulerian'));
   if (res.validity && res.validity.reasons.length) {
@@ -385,58 +386,6 @@ function renderChecks(res) {
 
 // ---------- formulas (precomputed SymPy for presets, live SymPy worker for typed) ----------
 
-let FORMULAS = null;
-let katexReady = null;
-async function loadFormulas() {
-  if (!FORMULAS) {
-    try {
-      FORMULAS = await (await fetch('data/formulas.json?v=202612230448')).json();
-    } catch {
-      FORMULAS = {};
-    }
-  }
-  return FORMULAS;
-}
-function loadKatex() {
-  if (!katexReady)
-    katexReady = new Promise((resolve) => {
-      const css = el('link', { rel: 'stylesheet', href: 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css' });
-      const js = el('script', { src: 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js' });
-      js.onload = () => resolve(window.katex);
-      js.onerror = () => resolve(null);
-      document.head.append(css, js);
-      setTimeout(() => resolve(window.katex ?? null), 8000);
-    });
-  return katexReady;
-}
-function texNode(tex, katex) {
-  const span = el('span');
-  if (katex) {
-    try {
-      katex.render(tex, span, { throwOnError: false, displayMode: false });
-      return span;
-    } catch {
-      /* fall through */
-    }
-  }
-  return el('code', { text: tex });
-}
-
-function formulaList(latex, katex) {
-  const rows = [];
-  const add = (lhs, rhs) => rows.push(el('div', { class: 'f-row' }, el('div', { class: 'lhs' }, texNode(lhs, katex)), el('div', {}, texNode(rhs, katex))));
-  add('R', latex.R);
-  if (latex.K) add('K = R_{abcd}R^{abcd}', latex.K);
-  else add('K = R_{abcd}R^{abcd}', '\\text{too large to simplify; see the book check above}');
-  if (!latex.Ricci.length) add('R_{\\mu\\nu}', '0 \\text{ (all components)}');
-  for (const [l, r] of latex.Ricci) add(l, r);
-  if (!latex.Einstein.length) add('G_{\\mu\\nu}', '0 \\text{ (all components)}');
-  for (const [l, r] of latex.Einstein) add(l, r);
-  for (const [l, r] of latex.Gamma) add(l, r);
-  return el('div', { class: 'f-list' }, rows);
-}
-
-let worker = null;
 async function renderFormulas() {
   const body = $('formulaBody');
   const P = last?.P;
@@ -446,77 +395,13 @@ async function renderFormulas() {
     const [F, katex] = await Promise.all([loadFormulas(), loadKatex()]);
     const f = F[P.preset.id];
     if (!f || !f.latex) {
-      body.replaceChildren(el('p', { class: 'f-meta', text: f?.error ? `SymPy could not simplify this one offline (${f.error}). The numbers above are still exact.` : 'No precomputed formulas for this metric yet.' }), sympyButton(P));
+      body.replaceChildren(el('p', { class: 'f-meta', text: f?.error ? `SymPy could not simplify this one offline (${f.error}). The numbers above are still exact.` : 'No precomputed formulas for this metric yet.' }), sympyButton(P.metric));
       return;
     }
-    body.replaceChildren(
-      el('p', { class: 'f-meta', text: f.how === 'cos-u'
-        ? `Exact, by SymPy ${F._meta?.sympy ?? ''} offline (${C.fmt(f.seconds, 2)} s): written with u = cos θ so every term is a ratio of polynomials, cancelled and factored, then checked against the 30-digit values. Geometric units; parameters stay symbolic.`
-        : `Exact, ${f.how === 'cancel' ? 'rational-simplified (full simplify() did not finish: ' + (f.note ?? '') + ')' : 'simplified'} by SymPy ${F._meta?.sympy ?? ''} offline (${C.fmt(f.seconds, 2)} s), in geometric units with this metric's symbols. Parameters stay symbolic.` }),
-      ...(f.symbols ? [el('div', { class: 'f-row f-symbols' }, el('div', { class: 'lhs' }, texNode('\\text{where}', katex)), el('div', {}, texNode(f.symbols, katex)))] : []),
-      formulaList(f.latex, katex),
-    );
+    body.replaceChildren(...precomputedNodes(f, F, katex));
     return;
   }
-  body.replaceChildren(sympyButton(P));
-}
-
-function sympyButton(P) {
-  const status = el('p', { class: 'f-meta' });
-  const out = el('div');
-  const btn = el('button', {
-    class: 'btn',
-    type: 'button',
-    onclick: async () => {
-      btn.disabled = true;
-      const katex = await loadKatex();
-      try {
-        const spec = C.sympySpec(P.metric);
-        const res = await runSympy(spec, (s) => (status.textContent = s));
-        status.textContent = `Exact, simplified by SymPy in your browser in ${C.fmt(res.seconds, 3)} s.`;
-        out.replaceChildren(formulaList(res.result.latex, katex));
-      } catch (e) {
-        status.textContent = e.message;
-      }
-      btn.disabled = false;
-    },
-  }, 'Compute exact formulas with SymPy (in your browser; downloads about 20 MB the first time)');
-  return el('div', {}, btn, status, out);
-}
-
-const SYMPY_TIMEOUT = 20000;
-function runSympy(spec, onStatus) {
-  return new Promise((resolve, reject) => {
-    if (!worker) worker = new Worker('src/sympy-worker.js?v=202612230448');
-    const id = Math.random();
-    let timer = null;
-    const done = () => {
-      clearTimeout(timer);
-      worker.removeEventListener('message', onMsg);
-    };
-    const onMsg = (e) => {
-      const m = e.data;
-      if (m.id !== id) return;
-      if (m.status === 'loading') onStatus('Loading Python and SymPy (Pyodide)…');
-      else if (m.status === 'computing') {
-        onStatus(`Simplifying (up to ${SYMPY_TIMEOUT / 1000} s)…`);
-        timer = setTimeout(() => {
-          done();
-          worker.terminate();
-          worker = null;
-          reject(new Error(`Too complex for exact formulas in ${SYMPY_TIMEOUT / 1000} s; the numbers above are still exact.`));
-        }, SYMPY_TIMEOUT);
-      } else if (m.ok) {
-        done();
-        resolve(m);
-      } else if (m.error) {
-        done();
-        reject(new Error(`SymPy: ${m.error}`));
-      }
-    };
-    worker.addEventListener('message', onMsg);
-    worker.postMessage({ id, spec, how: 'simplify', pyUrl: new URL('src/py/gr_tensors.py?v=202612230448', location.href).href });
-  });
+  body.replaceChildren(sympyButton(P.metric));
 }
 
 // ---------- inputs: presets ----------

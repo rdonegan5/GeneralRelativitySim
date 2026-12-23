@@ -17,3 +17,20 @@ body.sandbox .title { font-size: 15px; margin-right: 4px; }
 .mini-list button[aria-current="true"] { border-color: #6b5320; color: var(--accent); }
 .mini-list button.whatif::after { content: " · What-if"; color: #ffd79a; font-size: 11.5px; }
 .param.locked { opacity: 0.55; }
+
+/* scene editor: the selected body */
+.sel-box[hidden], .sel-hint[hidden], .sel-note[hidden], .param[hidden] { display: none; }
+.sel-box { border: 1px solid #6b5320; border-radius: 10px; padding: 8px 10px 10px; margin-bottom: 12px; background: rgba(28, 22, 8, 0.45); }
+.sel-box h2 { margin: 0 0 8px; }
+.sel-box h2 small { display: inline; margin-left: 6px; color: var(--accent); font-size: 12.5px; }
+.sel-box .seg { margin-bottom: 8px; flex-wrap: wrap; }
+.sel-box .params { gap: 8px; }
+.sel-box .help { font-size: 11px; color: var(--dim); }
+.sel-box h3 { margin-top: 10px; }
+.sel-box .kv dt small { font-size: 10.5px; }
+.sel-box .kv dd.wide { grid-column: 1 / 3; text-align: left; }
+.sel-btns .btn { padding: 4px 9px; font-size: 12.5px; }
+.sel-note { color: #ffd79a; margin-top: 4px; }
+.sel-hint { margin-bottom: 12px; border: 1px dashed var(--line); border-radius: 8px; padding: 6px 8px; }
+#shelf .hist-row { flex: 1 1 auto; }
+#inspBtn.has-sel { border-color: #ffd79a; color: #ffd79a; }

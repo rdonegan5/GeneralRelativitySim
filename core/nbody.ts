@@ -370,6 +370,33 @@ export function kepler(Gm: number, r: number[], v: number[]) {
   return { a: -Gm / (2 * E), e, A, h, E, r: rr, rdot: (r[0] * v[0] + r[1] * v[1] + r[2] * v[2]) / rr };
 }
 
+/**
+ * The osculating Newtonian two-body orbit of a body of mass m about one of mass M, from the relative
+ * position r and velocity v (SI or any consistent units): semi-major axis, eccentricity, period, the
+ * circular speed at that distance, and (bound orbits) the 1PN periapsis advance per orbit
+ * 6πG(M + m)/(c²a(1 − e²)). The sandbox's inspector shows these for the selected body.
+ */
+export function osculatingOrbit(G: number, c: number, M: number, m: number, r: number[], v: number[]) {
+  const mt = M + m;
+  const Gm = G * mt;
+  const K = kepler(Gm, r, v);
+  const bound = Gm > 0 && K.E < 0 && K.e < 1;
+  return {
+    a: K.a,
+    e: K.e,
+    r: K.r,
+    speed: Math.hypot(v[0], v[1], v[2]),
+    bound,
+    period: bound ? 2 * Math.PI * Math.sqrt(K.a ** 3 / Gm) : null,
+    periapsis: bound ? K.a * (1 - K.e) : null,
+    apoapsis: bound ? K.a * (1 + K.e) : null,
+    vCirc: Gm > 0 ? Math.sqrt(Gm / K.r) : 0,
+    advance: bound ? pnPrecessionPerOrbit(G, c, mt, K.a, K.e) : null,
+    /** sign of the angular momentum about z: +1 anticlockwise seen from above */
+    sense: K.h[2] < 0 ? -1 : 1,
+  };
+}
+
 /** Relative speed of a circular binary of separation r at 1PN, harmonic coordinates: ω² = (Gm/r³)[1 − (3 − η)Gm/(rc²)] (Blanchet 2014, eq. 228). */
 export function circularSpeedPN(Gm: number, r: number, eta: number, c: number): number {
   return r * Math.sqrt((Gm / r ** 3) * (1 - ((3 - eta) * Gm) / (r * c * c)));
@@ -521,6 +548,40 @@ export class PNSim {
 
   remove(id: number): void {
     this.setBodies(this.bodies().filter((b) => b.id !== id));
+  }
+
+  /**
+   * Change one body in place (mass, kind, position, velocity, radius, name), keeping the others and
+   * the clock. kind 'test' (or m = 0) makes it a test particle; a mass given to a test particle needs
+   * a kind too (it stays a test particle otherwise). When a mass changes, every tracked orbit starts
+   * its measurement again (the old periapsis passages belong to another system); a moved test
+   * particle restarts only its own. Returns false if there is no body with that id.
+   */
+  set(id: number, patch: Partial<Omit<Body, 'id'>>): boolean {
+    const list = this.bodies();
+    const b = list.find((q) => q.id === id);
+    if (!b) return false;
+    const wasMass = b.m !== 0;
+    if (patch.x) b.x = [patch.x[0] ?? b.x[0], patch.x[1] ?? b.x[1], patch.x[2] ?? b.x[2]];
+    if (patch.v) b.v = [patch.v[0] ?? b.v[0], patch.v[1] ?? b.v[1], patch.v[2] ?? b.v[2]];
+    if (patch.m !== undefined && Number.isFinite(patch.m)) b.m = patch.m;
+    if (patch.kind) b.kind = patch.kind;
+    if (patch.R !== undefined) b.R = patch.R;
+    if (patch.name !== undefined) b.name = patch.name;
+    if (b.kind === 'test') b.m = 0;
+    else if (b.m === 0) b.kind = 'test';
+    this.setBodies(list);
+    for (const tr of this.trackers) if (wasMass || b.m !== 0 || tr.a === id || tr.b === id) this.restartTracker(tr);
+    return true;
+  }
+
+  private restartTracker(tr: Tracker): void {
+    Object.assign(tr, { prevRdot: NaN, prevAngle: NaN, e1: null, e2: null, peri: [], samples: [], unwrap: 0, lastRaw: NaN });
+  }
+
+  /** The pairs being tracked, as [id, id]. */
+  tracked(): [number, number][] {
+    return this.trackers.map((tr) => [tr.a, tr.b]);
   }
 
   /** Horizon radius 2Gm/c² for black holes, the given radius otherwise. */

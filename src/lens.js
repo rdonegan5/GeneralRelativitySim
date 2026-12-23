@@ -1,5 +1,5 @@
 // The ray-traced black hole view (WebGL2). Draws only when something changed.
-import { VERT, FRAG } from './shader.js?v=202612230448';
+import { VERT, FRAG } from './shader.js?v=202612230948';
 
 export const QUALITY = {
   low: { eta: 0.09, maxSteps: 160, scale: 0.5 },

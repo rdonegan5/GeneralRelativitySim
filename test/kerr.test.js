@@ -234,3 +234,54 @@ test('kerr: aberration for the falling camera equals building k from its boosted
   const { E } = K.aberrateInward([-1, 0, 0], 0.6, 1.25, 0.4);
   close(1 / E, 2, 1e-14, 'Doppler factor');
 });
+
+test('scene geodesics: orbiter speed, circular orbits stay circular, H normalisation, light', () => {
+  const sch = { M: 1, a: 0, Q: 0, Lambda: 0 };
+  // a circular orbit's speed measured by a static observer: v = √(M/(r − 2M))
+  for (const r of [6, 10, 40]) assert.ok(Math.abs(K.orbiter(sch, r).v - Math.sqrt(1 / (r - 2))) < 1e-12);
+  // launched at the orbiter's speed along +φ, it stays on the circle for three orbits
+  for (const h of [sch, { M: 1, a: 0.6, Q: 0, Lambda: 0 }, { M: 1, a: 0.5, Q: 0.4, Lambda: 0 }]) {
+    const r = 9, o = K.orbiter(h, r);
+    const gd = K.launchGeodesic(h, r, Math.PI / 2, 0, [0, 0, 1], o.v);
+    assert.ok(Math.abs(K.hamiltonian(h, gd.pt, gd.pp, gd.y) + 0.5) < 1e-12, 'H = −½ for a particle');
+    assert.ok(Math.abs(-gd.pt - o.circ.E) < 1e-10 && Math.abs(gd.pp - o.circ.L) < 1e-10, 'E and L of the circular orbit');
+    const T = (2 * Math.PI) / o.circ.Omega;
+    for (let i = 0; i < 30; i++) K.advanceGeodesic(h, gd, T / 10);
+    assert.equal(gd.end, 'free');
+    assert.ok(Math.abs(gd.y[1] - r) < 1e-5 * r, `r stays ${r}: ${gd.y[1]}`);
+    assert.ok(Math.abs(gd.y[0] - 3 * T) < 1e-6 * T);
+    assert.ok(Math.abs(((gd.y[3] % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) - 0) < 1e-4 || Math.abs(((gd.y[3] % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) - 2 * Math.PI) < 1e-4, 'back where it started after 3 orbits');
+    assert.ok(Math.abs(gd.tau - (3 * T) / o.circ.ut) < 1e-6 * T, 'proper time = t / u^t');
+    assert.ok(Math.abs(K.zamoVelocity(h, gd).v - o.v) < 1e-6);
+  }
+  // light: H = 0; aimed straight in it reaches the horizon, aimed out it escapes
+  const inward = K.launchGeodesic(sch, 10, Math.PI / 2, 0, [-1, 0, 0], 1);
+  assert.ok(Math.abs(K.hamiltonian(sch, inward.pt, inward.pp, inward.y)) < 1e-12);
+  K.advanceGeodesic(sch, inward, 100);
+  assert.equal(inward.end, 'horizon');
+  const out = K.launchGeodesic(sch, 10, Math.PI / 2, 0, [1, 0, 0], 1);
+  K.advanceGeodesic(sch, out, 2e4, { rEscape: 200, maxSteps: 1e5 });
+  assert.equal(out.end, 'escaped');
+  // a particle dropped from rest at r = 10 (Schwarzschild) reaches the horizon after τ = π(r0/2)^{3/2}·… check against the cycloid
+  const drop = K.launchGeodesic(sch, 10, Math.PI / 2, 0, [-1, 0, 0], 0);
+  K.advanceGeodesic(sch, drop, 1e4, { maxSteps: 1e6, eta: 0.002 });
+  assert.equal(drop.end, 'horizon');
+  const r0 = 10, rEnd = drop.y[1];
+  const eta = Math.acos(2 * rEnd / r0 - 1); // r = (r0/2)(1 + cos η), τ = √(r0³/8M)(η + sin η)
+  const tauExact = Math.sqrt(r0 ** 3 / 8) * (eta + Math.sin(eta));
+  assert.ok(Math.abs(drop.tau - tauExact) < 1e-4 * tauExact, `${drop.tau} vs ${tauExact}`);
+});
+
+test('aberration in any direction agrees with the inward formula', () => {
+  for (const n of [[1, 0, 0], [0.3, -0.4, 0.866], [-0.9, 0.1, 0.42]]) {
+    const l = Math.hypot(...n), nc = n.map((x) => x / l);
+    const v = 0.7, gamma = 1 / Math.sqrt(1 - v * v);
+    const a = K.aberrate(nc, [-v, 0, 0]);
+    const b = K.aberrateInward(nc, v, gamma);
+    assert.ok(Math.abs(a.E - b.E) < 1e-12);
+    for (let i = 0; i < 3; i++) assert.ok(Math.abs(a.n[i] - b.n[i]) < 1e-12);
+  }
+  // looking along the motion: blueshift factor E = γ(1 − v), the forward view is squeezed
+  const f = K.aberrate([0, 0, 1], [0, 0, 0.6]);
+  assert.ok(Math.abs(f.E - 1.25 * 0.4) < 1e-12);
+});

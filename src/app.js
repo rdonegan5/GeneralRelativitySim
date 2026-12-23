@@ -1,13 +1,13 @@
 // General Relativity Simulator: wiring. The physics is in physics.js (tested), the black hole
 // view in lens.js + shader.js, and one module per side panel.
-import { createLens, QUALITY } from './lens.js?v=202612230448';
-import { createOrbit } from './orbit.js?v=202612230448';
-import { createClocks } from './clock.js?v=202612230448';
-import { createSheet } from './sheet.js?v=202612230448';
-import { createWaves } from './waves.js?v=202612230448';
-import { fmt } from './ui.js?v=202612230448';
-import { firstRun, startTour } from './tour.js?v=202612230448';
-import { M_SUN_S, M_SUN_KM, staticClockRate, shadowAngle } from './physics.js?v=202612230448';
+import { createLens, QUALITY } from './lens.js?v=202612230948';
+import { createOrbit } from './orbit.js?v=202612230948';
+import { createClocks } from './clock.js?v=202612230948';
+import { createSheet } from './sheet.js?v=202612230948';
+import { createWaves } from './waves.js?v=202612230948';
+import { fmt } from './ui.js?v=202612230948';
+import { firstRun, startTour } from './tour.js?v=202612230948';
+import { M_SUN_S, M_SUN_KM, staticClockRate, shadowAngle } from './physics.js?v=202612230948';
 
 const $ = (id) => document.getElementById(id);
 const DEG = 180 / Math.PI;

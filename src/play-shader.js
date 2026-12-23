@@ -5,7 +5,7 @@
 //
 // The far sky (stars, grid) and the blackbody colour ramp are shared with the Schwarzschild view
 // (shader.js, ported from ColonAI's black_hole.gdshader).
-import { FRAG as SCHW } from './shader.js?v=202612230448';
+import { FRAG as SCHW } from './shader.js?v=202612230948';
 
 const start = SCHW.indexOf('float hash(vec2 p)');
 const end = SCHW.indexOf('vec3 sky(vec3 d)');
@@ -36,6 +36,8 @@ uniform float uTime;       // far-away time t (M)
 uniform vec2 uLook;        // free look: yaw, pitch (rad) away from the hole
 uniform int uDebug;        // 1: show steps used / escaped / captured
 uniform vec4 uBoost;       // camera speed v relative to the ZAMO (straight inward; 0: the ZAMO itself), γ, 1 − v; w: 1 starlight shift on
+uniform vec4 uVel;         // any other camera velocity relative to the ZAMO: β (outward, south, east), γ (1: none)
+uniform vec3 uStars;       // star field: density ×, brightness ×, Milky Way band 0/1
 out vec4 outColor;
 
 ${SKY_GLSL}
@@ -130,6 +132,14 @@ void main() {
     float onePlusX = n.x < -0.5 ? (n.y*n.y + n.z*n.z) / (1.0 - n.x) : 1.0 + n.x;
     E = gam * (omv + v * onePlusX);
     n = normalize(vec3(gam * (onePlusX - omv), n.y, n.z) / E);
+  } else if (uVel.w > 1.0) {
+    // an orbiting camera (aberrate() in core/kerr.ts): E = γ(1 − β·n)
+    vec3 b = uVel.xyz;
+    float gam = uVel.w, bl = length(b);
+    vec3 bh = b / bl;
+    float nb = dot(n, bh);
+    E = gam * (1.0 - bl * nb);
+    n = normalize((n + (gam - 1.0) * nb * bh - gam * b) / E);
   }
   // pole snap (as launch() in core/kerr.ts): Θ = Δθ p_θ² + Ξ²T²/(Δθ sin²θ) is conserved, so a ray
   // comes within sin θ ≈ Ξ|p_φ|/√Θ of the spin axis; closer than 1e-3 it is traced over the pole
@@ -215,7 +225,7 @@ void main() {
   float gStar = uBoost.w > 0.5 ? 1.0 / max(E * pt, 1e-6) : 1.0;
   // debug: red = share of the step budget used, green = escaped, blue = captured
   if (uDebug == 1) { outColor = vec4(float(used) / float(uMaxSteps), escaped ? 1.0 : 0.0, captured ? 1.0 : 0.0, 1.0); return; }
-  if (escaped) col += trans * (uSky == 1 ? gridSky(sd) : lensedSky(sd, smoothHere, ddx, ddy, pixSA, gStar));
+  if (escaped) col += trans * (uSky == 1 ? gridSky(sd) : lensedSky(sd, smoothHere, ddx, ddy, pixSA, gStar, uStars));
   col = col / (1.0 + col * 0.25);
   col = pow(col, vec3(1.0 / 1.1));
   outColor = vec4(col, 1.0);

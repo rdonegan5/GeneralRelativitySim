@@ -443,3 +443,139 @@ export function diskRedshift(h: Hole, ray: RayResult): number | null {
   if (!c) return null;
   return 1 / (c.ut * (ray.pt + c.Omega * ray.pp));
 }
+
+// ------------------------------------------------------------------ observers, particles and photons in the scene
+
+/**
+ * An observer on the +φ circular equatorial geodesic at r: its speed relative to the ZAMO there,
+ * v = (Ω − ω)√g_φφ / α (along +φ), and γ = α u^t. null where there is no timelike circular orbit.
+ */
+export function orbiter(h: Hole, r: number) {
+  const c = circular(h, r);
+  const z = zamo(h, r, Math.PI / 2);
+  if (!c || !z) return null;
+  const v = ((c.Omega - z.omega) * Math.sqrt(z.g[3][3])) / z.alpha;
+  return { v, gamma: z.alpha * c.ut, circ: c, zamo: z };
+}
+
+/**
+ * A camera moving with velocity beta = (β_r, β_θ, β_φ) relative to the ZAMO sees light arriving
+ * from its own local direction nCam. Returns the direction n the ZAMO sees it from and E, the
+ * light's energy for the ZAMO per unit energy for the camera: E = γ(1 − β·n). (For a straight
+ * inward β this is aberrateInward; that one keeps 1 − v apart for speeds near c.)
+ */
+export function aberrate(nCam: [number, number, number], beta: [number, number, number]) {
+  const b2 = beta[0] ** 2 + beta[1] ** 2 + beta[2] ** 2;
+  if (b2 === 0) return { n: [...nCam] as [number, number, number], E: 1 };
+  const gamma = 1 / Math.sqrt(1 - b2), b = Math.sqrt(b2);
+  const bh = beta.map((x) => x / b);
+  const nb = nCam[0] * bh[0] + nCam[1] * bh[1] + nCam[2] * bh[2];
+  const E = gamma * (1 - b * nb);
+  const n = [0, 1, 2].map((i) => (nCam[i] + (gamma - 1) * nb * bh[i] - gamma * beta[i]) / E);
+  const k = 1 / Math.hypot(n[0], n[1], n[2]);
+  return { n: [n[0] * k, n[1] * k, n[2] * k] as [number, number, number], E };
+}
+
+export interface Geodesic {
+  /** p_t and p_φ: conserved */
+  pt: number;
+  pp: number;
+  /** [t, r, θ, φ, p_r, p_θ] */
+  y: number[];
+  /** 0 for light, 1 for a particle (the affine parameter is then its proper time) */
+  mass: 0 | 1;
+  /** proper time so far (particles) */
+  tau: number;
+  end: 'free' | 'horizon' | 'escaped' | 'singular';
+}
+
+/**
+ * Start a test particle (speed < 1) or a light ray (speed = 1) at (r, θ, φ), moving with
+ * speed × dir relative to the ZAMO there (dir: unit vector, components outward, south, east).
+ * Future-directed, so p_t < 0. null inside a horizon (no ZAMO) or for speed ≥ 1 with mass.
+ */
+export function launchGeodesic(h: Hole, r: number, th: number, phi: number, dir: [number, number, number], speed: number): Geodesic | null {
+  const z = zamo(h, r, th);
+  if (!z) return null;
+  const light = speed >= 1;
+  const l = Math.hypot(dir[0], dir[1], dir[2]);
+  const d = l > 0 ? dir.map((x) => x / l) : [0, 0, 0];
+  if (light && l === 0) return null;
+  const gamma = light ? 1 : 1 / Math.sqrt(1 - speed * speed);
+  const gv = light ? 1 : gamma * speed;
+  const g = z.g;
+  // k = γ e₀ + γv d (light: e₀ + d)
+  const ut = gamma / z.alpha;
+  const ur = (gv * d[0]) / Math.sqrt(g[1][1]);
+  const uth = (gv * d[1]) / Math.sqrt(g[2][2]);
+  const uph = (gamma * z.omega) / z.alpha + (gv * d[2]) / Math.sqrt(g[3][3]);
+  return {
+    pt: g[0][0] * ut + g[0][3] * uph,
+    pp: g[0][3] * ut + g[3][3] * uph,
+    y: [0, r, th, phi, g[1][1] * ur, g[2][2] * uth],
+    mass: light ? 0 : 1,
+    tau: 0,
+    end: 'free',
+  };
+}
+
+const gs = Array.from({ length: 5 }, () => new Float64Array(6));
+
+/**
+ * Move a geodesic on by dtFar of far-away time t (RK4 on Carter's Hamiltonian, adaptive in the
+ * affine parameter). Stops at the horizon, past rEscape, or at a naked singularity's ring.
+ * maxSteps bounds the work per call (the rest is left for the next call).
+ */
+export function advanceGeodesic(h: Hole, gd: Geodesic, dtFar: number, opts: { eta?: number; rEscape?: number; maxSteps?: number } = {}) {
+  if (gd.end !== 'free' || !(dtFar > 0)) return gd;
+  const H = horizons(h);
+  const M = Math.abs(h.M) || 1;
+  const eta = opts.eta ?? 0.01;
+  const rEsc = Math.min(opts.rEscape ?? 1e4 * M, (H.cosmo ?? Infinity) * 0.999);
+  const rCap = H.outer !== null ? H.outer * (1 + 1e-3) + 1e-4 * M : 0;
+  const y = Float64Array.from(gd.y);
+  const [k1, k2, k3, k4, tmp] = gs;
+  const tEnd = y[0] + dtFar;
+  const maxSteps = opts.maxSteps ?? 4000;
+  for (let n = 0; n < maxSteps && y[0] < tEnd; n++) {
+    const r = y[1];
+    if (H.outer !== null && r < rCap) { gd.end = 'horizon'; break; }
+    if (H.outer === null && funcs(h, r, y[2]).Sigma < 1e-4 * M * M) { gd.end = 'singular'; break; }
+    if (r > rEsc) { gd.end = 'escaped'; break; }
+    rayDerivs(h, gd.pt, gd.pp, y, k1);
+    const dist = H.outer !== null ? Math.max(r - H.outer, 1e-3 * M) : Math.max(r, 1e-3 * M);
+    const distC = H.cosmo !== null ? Math.max(H.cosmo - r, 1e-3 * M) : Infinity;
+    const sAbs = Math.abs(Math.sin(y[2]));
+    // a fraction of the distance to the horizon, of a radian, and of the orbit's own scale
+    const rate = Math.abs(k1[1]) / Math.min(dist, r, distC) + Math.abs(k1[2]) + Math.abs(k1[3]) * Math.max(sAbs, 0.2) + k1[0] / Math.max(r, M) * 0.02 + 1e-12;
+    let dl = eta / rate;
+    // land on tEnd (dt/dλ > 0 outside the horizon for a future-directed geodesic)
+    if (k1[0] > 0 && y[0] + dl * k1[0] > tEnd) dl = (tEnd - y[0]) / k1[0];
+    for (let i = 0; i < 6; i++) tmp[i] = y[i] + 0.5 * dl * k1[i];
+    rayDerivs(h, gd.pt, gd.pp, tmp, k2);
+    for (let i = 0; i < 6; i++) tmp[i] = y[i] + 0.5 * dl * k2[i];
+    rayDerivs(h, gd.pt, gd.pp, tmp, k3);
+    for (let i = 0; i < 6; i++) tmp[i] = y[i] + dl * k3[i];
+    rayDerivs(h, gd.pt, gd.pp, tmp, k4);
+    for (let i = 0; i < 6; i++) y[i] += (dl / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]);
+    if (gd.mass) gd.tau += dl;
+  }
+  gd.y = Array.from(y);
+  return gd;
+}
+
+/** Velocity of a geodesic relative to the ZAMO where it is: speed and unit direction (outward, south, east). */
+export function zamoVelocity(h: Hole, gd: Geodesic) {
+  const z = zamo(h, gd.y[1], gd.y[2]);
+  if (!z) return null;
+  const gi = inverseMetric(h, gd.y[1], gd.y[2]);
+  const p = [gd.pt, gd.y[4], gd.y[5], gd.pp];
+  const up = [0, 1, 2, 3].map((m) => gi[m][0] * p[0] + gi[m][1] * p[1] + gi[m][2] * p[2] + gi[m][3] * p[3]);
+  // energy in the ZAMO frame and the spatial components on its legs
+  const E = up[0] * z.alpha;
+  const vr = (up[1] * Math.sqrt(z.g[1][1])) / E;
+  const vth = (up[2] * Math.sqrt(z.g[2][2])) / E;
+  const vph = ((up[3] - z.omega * up[0]) * Math.sqrt(z.g[3][3])) / E;
+  const v = Math.hypot(vr, vth, vph);
+  return { v, dir: v > 0 ? [vr / v, vth / v, vph / v] : [0, 0, 0], E };
+}

@@ -6,17 +6,17 @@
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#05060a" />
     <title>Many bodies · General Relativity Simulator</title>
-    <meta name="description" content="A post-Newtonian sandbox: place stars and black holes, watch orbits precess and binaries spiral in by gravitational waves (1PN Einstein–Infeld–Hoffmann + 2.5PN radiation reaction), checked against Mercury, S2 and Peters." />
-    <link rel="stylesheet" href="style.css?v=202612230448" />
-    <link rel="stylesheet" href="workbench.css?v=202612230448" />
-    <link rel="stylesheet" href="play.css?v=202612230448" />
-    <link rel="stylesheet" href="sandbox.css?v=202612230448" />
+    <meta name="description" content="A post-Newtonian sandbox: place, drag and edit stars and black holes, watch orbits precess and binaries spiral in by gravitational waves (1PN Einstein–Infeld–Hoffmann + 2.5PN radiation reaction), checked against Mercury, S2 and Peters." />
+    <link rel="stylesheet" href="style.css?v=202612230948" />
+    <link rel="stylesheet" href="workbench.css?v=202612230948" />
+    <link rel="stylesheet" href="play.css?v=202612230948" />
+    <link rel="stylesheet" href="sandbox.css?v=202612230948" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="icon" href="favicon.svg?v=202612230448" type="image/svg+xml" />
+    <link rel="icon" href="favicon.svg?v=202612230948" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icon-180.png" />
   </head>
   <body class="play sandbox">
-    <canvas id="view" aria-label="Top-down view of the bodies. Drag to pan (or to place, with a placing tool), scroll or pinch to zoom."></canvas>
+    <canvas id="view" aria-label="Top-down view of the bodies. Select: click a body to select it, drag it to move it, drag its arrow handle to change its velocity, drag empty space to pan. With a placing tool, click or drag to add. Scroll or pinch to zoom."></canvas>
     <p id="nogl" class="nogl" hidden></p>
 
     <header id="topbar" class="edge edge-top">
@@ -32,7 +32,6 @@
         <a href="./">Home</a>
         <a href="play.html">Play</a>
         <a href="learn.html">Learn</a>
-        <a href="workbench.html">Workbench</a>
         <a href="sandbox.html" aria-current="page">Many bodies</a>
       </nav>
       <button class="icon-btn" id="tourBtn" title="Show the tour of this page">?</button>
@@ -45,9 +44,10 @@
       <div id="scenarios" class="mini-list"></div>
       <p class="hint-sm" id="scText"></p>
 
-      <h3>Place</h3>
+      <h3>Edit</h3>
+      <div class="row"><div class="hist-row" id="histRow"></div><button class="btn" id="clearBtn" title="Remove every body (undoable)">Clear all</button></div>
       <div class="seg small tools" id="tool" role="radiogroup" aria-label="Tool">
-        <button role="radio" data-t="pan" aria-checked="true" title="Drag to pan">Pan</button>
+        <button role="radio" data-t="select" aria-checked="true" title="Click a body to select it; drag it to move it, drag its arrow handle to change its velocity; drag empty space to pan">Select</button>
         <button role="radio" data-t="mass" aria-checked="false" title="Click for a circular orbit, drag to throw">Mass</button>
         <button role="radio" data-t="test" aria-checked="false" title="A test particle: click for a circular orbit, drag to throw">Particle</button>
         <button role="radio" data-t="ring" aria-checked="false" title="A ring of 48 test particles on circular orbits">Ring</button>
@@ -62,22 +62,39 @@
         </div>
         <label id="negWrap" hidden><input type="checkbox" id="neg" /> Negative mass</label>
       </div>
-      <p class="hint-sm">Click: a circular orbit round the strongest pull there. Drag: throw it; the ring shows the circular speed.</p>
-      <div class="row"><button class="btn" id="clearBtn">Clear all</button><button class="btn" id="undoBtn">Remove last</button></div>
+      <p class="hint-sm">Select: click a body, drag it, or drag its arrow's handle (the faint ring is the circular speed; the simulation waits while you drag). Mass, Particle: click for a circular orbit round the strongest pull there, drag to throw. Delete removes the selected body.</p>
 
       <h3>Physics</h3>
       <div class="row"><label><input type="checkbox" id="pn1" checked /> 1PN (Einstein–Infeld–Hoffmann)</label></div>
       <div class="row"><label><input type="checkbox" id="rr" checked /> 2.5PN radiation reaction</label></div>
       <div class="row"><label><input type="checkbox" id="ghostOn" /> Newtonian ghost (faint)</label></div>
       <div class="params">
-        <label class="param" id="cWrap"><span class="top">Speed of light <b id="cLbl"></b></span><input type="range" id="cIn" min="-3" max="0" step="0.01" value="0" /><span class="help">What-if only: a slower c makes everything more relativistic (precession grows as 1/c², radiation as 1/c⁵).</span></label>
       </div>
+      <div class="params" id="cBox"></div>
       <h3>View</h3>
       <div class="row"><label><input type="checkbox" id="trails" checked /> Trails</label><button class="btn" id="fitBtn">Fit view</button></div>
       <p class="hint-sm"><a href="play.html#s=binary&step=0">Two black holes, ray-traced, in Play →</a></p>
     </aside>
 
     <aside id="inspector" class="edge edge-right panel">
+      <section id="selBox" class="sel-box" hidden aria-label="Selected body">
+        <h2>Selected body <small id="selName"></small></h2>
+        <div class="seg small" id="selKind" role="radiogroup" aria-label="Kind of the selected body">
+          <button role="radio" data-k="bh" aria-checked="false">Black hole</button>
+          <button role="radio" data-k="star" aria-checked="false">Star</button>
+          <button role="radio" data-k="test" aria-checked="false" title="Feels gravity, has none">Test particle</button>
+        </div>
+        <div class="params" id="selFields"></div>
+        <div class="row sel-btns">
+          <button class="btn" id="selCirc" title="Set its velocity for a circular orbit about the strongest pull on it">Circular orbit here</button>
+          <button class="btn" id="selDup" title="A copy on the same orbit, 40° further round">Duplicate</button>
+          <button class="btn" id="selDel" title="Remove it (Delete key)">Delete</button>
+        </div>
+        <p class="hint-sm sel-note" id="selNote" hidden></p>
+        <h3 id="selAbout">Orbit</h3>
+        <dl class="kv" id="selRead"></dl>
+      </section>
+      <p class="hint-sm sel-hint" id="selHint">Click a body with Select to edit its mass, kind, position and velocity, and read its orbit.</p>
       <h2>Readings</h2>
       <dl class="kv" id="readings"></dl>
       <h3>Measured vs predicted</h3>
@@ -101,7 +118,7 @@
       </label>
       <span class="simtime">Time <b id="simT">0 s</b></span>
       <span class="hint-sm" id="lag"></span>
-      <button class="icon-btn" id="restartBtn" title="Restart the scenario">⟲</button>
+      <button class="icon-btn" id="restartBtn" title="Reset: back to how the scenario started (undoable)">⟲</button>
     </footer>
 
     <div id="scalebar" class="scalebar" aria-hidden="true"><div class="bar" id="sbBar"></div><span id="sbLbl"></span></div>
@@ -127,6 +144,6 @@
         }, 6000);
       })();
     </script>
-    <script type="module" src="src/sandbox.js?v=202612230448"></script>
+    <script type="module" src="src/sandbox.js?v=202612230948"></script>
   </body>
 </html>

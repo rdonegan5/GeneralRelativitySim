@@ -15,16 +15,16 @@
       // Links shared before the front door existed (…/#m=10&tab=orbit) open the classic view they meant.
       if (/(^#|&)(m|tab|yaw)=/.test(location.hash)) location.replace('learn.html' + location.hash);
     </script>
-    <link rel="stylesheet" href="style.css?v=202612230448" />
-    <link rel="stylesheet" href="workbench.css?v=202612230448" />
-    <link rel="stylesheet" href="home.css?v=202612230448" />
+    <link rel="stylesheet" href="style.css?v=202612230948" />
+    <link rel="stylesheet" href="workbench.css?v=202612230948" />
+    <link rel="stylesheet" href="home.css?v=202612230948" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="icon" href="favicon.svg?v=202612230448" type="image/svg+xml" />
+    <link rel="icon" href="favicon.svg?v=202612230948" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icon-180.png" />
   </head>
   <body class="front">
     <header class="brand">
-      <img src="favicon.svg?v=202612230448" alt="" width="34" height="34" />
+      <img src="favicon.svg?v=202612230948" alt="" width="34" height="34" />
       <div>
         <h1>General Relativity Simulator</h1>
       </div>
@@ -32,7 +32,6 @@
         <a href="./" aria-current="page">Home</a>
         <a href="play.html">Play</a>
         <a href="learn.html">Learn</a>
-        <a href="workbench.html">Workbench</a>
         <a href="sandbox.html">Many bodies</a>
       </nav>
     </header>
@@ -41,7 +40,7 @@
       <section class="hero">
         <div class="hero-text">
           <h2>Einstein's gravity, to play with.</h2>
-          <p class="lede">Fly round a black hole while every ray of light is traced through the real equations. Watch clocks slow down, orbits swing round, and two black holes spiral in. Or type in any spacetime and see what matter it would take to make it.</p>
+          <p class="lede">Fly round a black hole while every ray of light is traced through the real equations. Change anything in the scene as it runs (mass, spin, charge, Λ, even the speed of light), drop in particles and light rays, or type your own spacetime, and see how it all reacts.</p>
           <p class="lede dim">The maths is exact wherever an exact answer exists. Anything simplified is labelled <span class="tag approx">Approximate</span> on screen.</p>
           <div class="cta">
             <a class="btn primary big" id="startBtn" href="play.html?tour=1#s=shadow&amp;step=0">▶ Start: a 2-minute guided tour</a>
@@ -56,9 +55,9 @@
 
       <section class="doors" aria-label="What's here">
         <a class="door" href="play.html">
-          <span class="door-kicker">Fly round a black hole</span>
+          <span class="door-kicker">The scene is the editor</span>
           <b>Play</b>
-          <span>Give a black hole mass, spin, charge and a cosmological constant, then fly round it. Start with a guided scenario, or use the sandbox with every slider.</span>
+          <span>Fly round a black hole and edit everything live: mass, spin, charge, Λ, c and G, the camera, the sky, time. Drag particles, light and observers on the map, add a wormhole or your own metric, undo, and share the link.</span>
           <span class="door-go">Open Play →</span>
         </a>
         <a class="door" href="learn.html">
@@ -66,12 +65,6 @@
           <b>Learn</b>
           <span>One simple black hole, five effects: bent light, orbits that swing round, three clocks, the "rubber sheet" and gravitational waves, each with lessons and the equations.</span>
           <span class="door-go">Open Learn →</span>
-        </a>
-        <a class="door" href="workbench.html">
-          <span class="door-kicker">For the maths</span>
-          <b>Workbench</b>
-          <span>Pick a spacetime from the books, or type your own. See how curved it is, the matter it would need, and whether that matter could exist.</span>
-          <span class="door-go">Open the workbench →</span>
         </a>
         <a class="door" href="sandbox.html">
           <span class="door-kicker">Many masses</span>
@@ -98,10 +91,11 @@
 
       <section class="front-foot">
         <p><b>On this PC without the internet:</b> double-click <code>Start GR Simulator.bat</code> in the project folder (needs Node.js). It opens in its own window.</p>
+        <p>For the maths: the <a href="workbench.html">metric workbench</a> shows every tensor of any spacetime as a table (the same equations are in Play's Equations tab).</p>
         <p><a href="bench.html">Benchmarks</a> · <a href="https://github.com/rdonegan5/GeneralRelativitySim">Source on GitHub</a> · GPL-3.0</p>
       </section>
     </main>
 
-    <script type="module" src="src/home.js?v=202612230448"></script>
+    <script type="module" src="src/home.js?v=202612230948"></script>
   </body>
 </html>

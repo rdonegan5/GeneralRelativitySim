@@ -55,7 +55,7 @@
  "_meta": {
   "sympy": "1.14.0",
   "python": "3.13.5",
-  "generated": "2026-12-22"
+  "generated": "2026-12-23"
  },
  "schwarzschild": {
   "latex": {
@@ -202,11 +202,11 @@
     ],
     [
      "\\Gamma^{t}_{r\\phi}",
-     "\\frac{M a \\left(\\cos{\\left(\\theta \\right)} - 1\\right) \\left(\\cos{\\left(\\theta \\right)} + 1\\right) \\left(- a^{4} \\cos^{2}{\\left(\\theta \\right)} + a^{2} r^{2} \\cos^{2}{\\left(\\theta \\right)} + a^{2} r^{2} + 3 r^{4}\\right)}{\\Delta \\Sigma^{2}}"
+     "- \\frac{M a \\left(- a^{4} \\cos^{2}{\\left(\\theta \\right)} + a^{2} r^{2} \\cos^{2}{\\left(\\theta \\right)} + a^{2} r^{2} + 3 r^{4}\\right) \\sin^{2}{\\left(\\theta \\right)}}{\\Delta \\Sigma^{2}}"
     ],
     [
      "\\Gamma^{t}_{\\theta\\phi}",
-     "- \\frac{2 M a^{3} r \\left(\\cos{\\left(\\theta \\right)} - 1\\right) \\left(\\cos{\\left(\\theta \\right)} + 1\\right) \\sin{\\left(\\theta \\right)} \\cos{\\left(\\theta \\right)}}{\\Sigma^{2}}"
+     "\\frac{2 M a^{3} r \\sin^{3}{\\left(\\theta \\right)} \\cos{\\left(\\theta \\right)}}{\\Sigma^{2}}"
     ],
     [
      "\\Gamma^{r}_{tt}",
@@ -214,7 +214,7 @@
     ],
     [
      "\\Gamma^{r}_{t\\phi}",
-     "\\frac{\\Delta M a \\left(- a \\cos{\\left(\\theta \\right)} + r\\right) \\left(a \\cos{\\left(\\theta \\right)} + r\\right) \\left(\\cos{\\left(\\theta \\right)} - 1\\right) \\left(\\cos{\\left(\\theta \\right)} + 1\\right)}{\\Sigma^{3}}"
+     "- \\frac{\\Delta M a \\left(- a \\cos{\\left(\\theta \\right)} + r\\right) \\left(a \\cos{\\left(\\theta \\right)} + r\\right) \\sin^{2}{\\left(\\theta \\right)}}{\\Sigma^{3}}"
     ],
     [
      "\\Gamma^{r}_{rr}",
@@ -230,7 +230,7 @@
     ],
     [
      "\\Gamma^{r}_{\\phi\\phi}",
-     "\\frac{\\Delta \\left(\\cos{\\left(\\theta \\right)} - 1\\right) \\left(\\cos{\\left(\\theta \\right)} + 1\\right) \\left(- M a^{4} \\cos^{4}{\\left(\\theta \\right)} + M a^{4} \\cos^{2}{\\left(\\theta \\right)} + M a^{2} r^{2} \\cos^{2}{\\left(\\theta \\right)} - M a^{2} r^{2} + a^{4} r \\cos^{4}{\\left(\\theta \\right)} + 2 a^{2} r^{3} \\cos^{2}{\\left(\\theta \\right)} + r^{5}\\right)}{\\Sigma^{3}}"
+     "- \\frac{\\Delta \\left(- M a^{4} \\cos^{4}{\\left(\\theta \\right)} + M a^{4} \\cos^{2}{\\left(\\theta \\right)} + M a^{2} r^{2} \\cos^{2}{\\left(\\theta \\right)} - M a^{2} r^{2} + a^{4} r \\cos^{4}{\\left(\\theta \\right)} + 2 a^{2} r^{3} \\cos^{2}{\\left(\\theta \\right)} + r^{5}\\right) \\sin^{2}{\\left(\\theta \\right)}}{\\Sigma^{3}}"
     ],
     [
      "\\Gamma^{\\theta}_{tt}",
@@ -277,7 +277,7 @@
    "Einstein": []
   },
   "how": "cos-u",
-  "seconds": 442.982453584671,
+  "seconds": 385.33364701271057,
   "symbols": "a = \\chi M, \\Sigma = r^2 + a^2\\cos^2\\theta, \\Delta = r^2 - 2Mr + a^2"
  },
  "reissner-nordstrom": {
@@ -994,5 +994,140 @@
    ]
   ],
   "seconds": 1.0571773052215576
+ },
+ "kerr-newman-de-sitter": {
+  "latex": {
+   "R": "4 \\Lambda",
+   "K": null,
+   "Gamma": [
+    [
+     "\\Gamma^{t}_{tr}",
+     "- \\frac{\\left(a^{2} + r^{2}\\right) \\left(\\Lambda a^{4} r \\cos^{4}{\\left(\\theta \\right)} + 2 \\Lambda a^{2} r^{3} \\cos^{2}{\\left(\\theta \\right)} + \\Lambda r^{5} + 3 M a^{2} \\cos^{2}{\\left(\\theta \\right)} - 3 M r^{2} + 3 Q^{2} r\\right)}{3 \\Delta_{r} \\Sigma^{2}}"
+    ],
+    [
+     "\\Gamma^{t}_{t\\theta}",
+     "- \\frac{a^{2} \\left(\\Lambda a^{4} \\cos^{4}{\\left(\\theta \\right)} + 2 \\Lambda a^{2} r^{2} \\cos^{2}{\\left(\\theta \\right)} + \\Lambda r^{4} + 6 M r - 3 Q^{2}\\right) \\sin{\\left(\\theta \\right)} \\cos{\\left(\\theta \\right)}}{\\Sigma^{2} \\left(\\Lambda a^{2} \\cos^{2}{\\left(\\theta \\right)} + 3\\right)}"
+    ],
+    [
+     "\\Gamma^{t}_{r\\phi}",
+     "- \\frac{a \\left(- M a^{4} \\cos^{2}{\\left(\\theta \\right)} + M a^{2} r^{2} \\cos^{2}{\\left(\\theta \\right)} + M a^{2} r^{2} + 3 M r^{4} - Q^{2} a^{2} r \\cos^{2}{\\left(\\theta \\right)} - Q^{2} a^{2} r - 2 Q^{2} r^{3}\\right) \\sin^{2}{\\left(\\theta \\right)}}{\\Delta_{r} \\Sigma^{2}}"
+    ],
+    [
+     "\\Gamma^{t}_{\\theta\\phi}",
+     "\\frac{3 a^{3} \\left(2 M r - Q^{2}\\right) \\sin^{3}{\\left(\\theta \\right)} \\cos{\\left(\\theta \\right)}}{\\Sigma^{2} \\left(\\Lambda a^{2} \\cos^{2}{\\left(\\theta \\right)} + 3\\right)}"
+    ],
+    [
+     "\\Gamma^{r}_{tt}",
+     "- \\frac{3 \\Delta_{r} \\left(\\Lambda a^{4} r \\cos^{4}{\\left(\\theta \\right)} + 2 \\Lambda a^{2} r^{3} \\cos^{2}{\\left(\\theta \\right)} + \\Lambda r^{5} + 3 M a^{2} \\cos^{2}{\\left(\\theta \\right)} - 3 M r^{2} + 3 Q^{2} r\\right)}{\\Sigma^{3} \\left(\\Lambda a^{2} + 3\\right)^{2}}"
+    ],
+    [
+     "\\Gamma^{r}_{t\\phi}",
+     "\\frac{3 \\Delta_{r} a \\left(\\Lambda a^{4} r \\cos^{4}{\\left(\\theta \\right)} + 2 \\Lambda a^{2} r^{3} \\cos^{2}{\\left(\\theta \\right)} + \\Lambda r^{5} + 3 M a^{2} \\cos^{2}{\\left(\\theta \\right)} - 3 M r^{2} + 3 Q^{2} r\\right) \\sin^{2}{\\left(\\theta \\right)}}{\\Sigma^{3} \\left(\\Lambda a^{2} + 3\\right)^{2}}"
+    ],
+    [
+     "\\Gamma^{r}_{rr}",
+     "\\frac{\\Lambda a^{4} r \\cos^{2}{\\left(\\theta \\right)} + 2 \\Lambda a^{2} r^{3} \\cos^{2}{\\left(\\theta \\right)} + \\Lambda r^{5} + 3 M a^{2} \\cos^{2}{\\left(\\theta \\right)} - 3 M r^{2} + 3 Q^{2} r - 3 a^{2} r \\cos^{2}{\\left(\\theta \\right)} + 3 a^{2} r}{3 \\Delta_{r} \\Sigma}"
+    ],
+    [
+     "\\Gamma^{r}_{r\\theta}",
+     "- \\frac{a^{2} \\sin{\\left(\\theta \\right)} \\cos{\\left(\\theta \\right)}}{\\Sigma}"
+    ],
+    [
+     "\\Gamma^{r}_{\\theta\\theta}",
+     "- \\frac{3 \\Delta_{r} r}{\\Sigma \\left(\\Lambda a^{2} \\cos^{2}{\\left(\\theta \\right)} + 3\\right)}"
+    ],
+    [
+     "\\Gamma^{r}_{\\phi\\phi}",
+     "- \\frac{3 \\Delta_{r} \\left(\\Lambda a^{6} r \\cos^{4}{\\left(\\theta \\right)} + 2 \\Lambda a^{4} r^{3} \\cos^{2}{\\left(\\theta \\right)} + \\Lambda a^{2} r^{5} - 3 M a^{4} \\cos^{4}{\\left(\\theta \\right)} + 3 M a^{4} \\cos^{2}{\\left(\\theta \\right)} + 3 M a^{2} r^{2} \\cos^{2}{\\left(\\theta \\right)} - 3 M a^{2} r^{2} - 3 Q^{2} a^{2} r \\cos^{2}{\\left(\\theta \\right)} + 3 Q^{2} a^{2} r + 3 a^{4} r \\cos^{4}{\\left(\\theta \\right)} + 6 a^{2} r^{3} \\cos^{2}{\\left(\\theta \\right)} + 3 r^{5}\\right) \\sin^{2}{\\left(\\theta \\right)}}{\\Sigma^{3} \\left(\\Lambda a^{2} + 3\\right)^{2}}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{tt}",
+     "- \\frac{a^{2} \\left(\\Lambda a^{2} \\cos^{2}{\\left(\\theta \\right)} + 3\\right) \\left(\\Lambda a^{4} \\cos^{4}{\\left(\\theta \\right)} + 2 \\Lambda a^{2} r^{2} \\cos^{2}{\\left(\\theta \\right)} + \\Lambda r^{4} + 6 M r - 3 Q^{2}\\right) \\sin{\\left(\\theta \\right)} \\cos{\\left(\\theta \\right)}}{\\Sigma^{3} \\left(\\Lambda a^{2} + 3\\right)^{2}}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{t\\phi}",
+     "\\frac{a \\left(a^{2} + r^{2}\\right) \\left(\\Lambda a^{2} \\cos^{2}{\\left(\\theta \\right)} + 3\\right) \\left(\\Lambda a^{4} \\cos^{4}{\\left(\\theta \\right)} + 2 \\Lambda a^{2} r^{2} \\cos^{2}{\\left(\\theta \\right)} + \\Lambda r^{4} + 6 M r - 3 Q^{2}\\right) \\sin{\\left(\\theta \\right)} \\cos{\\left(\\theta \\right)}}{\\Sigma^{3} \\left(\\Lambda a^{2} + 3\\right)^{2}}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{rr}",
+     "\\frac{a^{2} \\left(\\Lambda a^{2} \\cos^{2}{\\left(\\theta \\right)} + 3\\right) \\sin{\\left(\\theta \\right)} \\cos{\\left(\\theta \\right)}}{3 \\Delta_{r} \\Sigma}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{r\\theta}",
+     "\\frac{r}{\\Sigma}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{\\theta\\theta}",
+     "\\frac{a^{2} \\left(\\Lambda r^{2} - 3\\right) \\sin{\\left(\\theta \\right)} \\cos{\\left(\\theta \\right)}}{\\Sigma \\left(\\Lambda a^{2} \\cos^{2}{\\left(\\theta \\right)} + 3\\right)}"
+    ],
+    [
+     "\\Gamma^{\\theta}_{\\phi\\phi}",
+     "- \\frac{\\left(\\Lambda a^{2} \\cos^{2}{\\left(\\theta \\right)} + 3\\right) \\left(\\Lambda a^{8} \\cos^{4}{\\left(\\theta \\right)} + \\Lambda a^{6} r^{2} \\cos^{4}{\\left(\\theta \\right)} + 2 \\Lambda a^{6} r^{2} \\cos^{2}{\\left(\\theta \\right)} + 2 \\Lambda a^{4} r^{4} \\cos^{2}{\\left(\\theta \\right)} + \\Lambda a^{4} r^{4} + \\Lambda a^{2} r^{6} - 6 M a^{4} r \\cos^{4}{\\left(\\theta \\right)} + 6 M a^{4} r - 12 M a^{2} r^{3} \\cos^{2}{\\left(\\theta \\right)} + 12 M a^{2} r^{3} + 3 Q^{2} a^{4} \\cos^{4}{\\left(\\theta \\right)} - 3 Q^{2} a^{4} + 6 Q^{2} a^{2} r^{2} \\cos^{2}{\\left(\\theta \\right)} - 6 Q^{2} a^{2} r^{2} + 3 a^{6} \\cos^{4}{\\left(\\theta \\right)} + 3 a^{4} r^{2} \\cos^{4}{\\left(\\theta \\right)} + 6 a^{4} r^{2} \\cos^{2}{\\left(\\theta \\right)} + 6 a^{2} r^{4} \\cos^{2}{\\left(\\theta \\right)} + 3 a^{2} r^{4} + 3 r^{6}\\right) \\sin{\\left(\\theta \\right)} \\cos{\\left(\\theta \\right)}}{\\Sigma^{3} \\left(\\Lambda a^{2} + 3\\right)^{2}}"
+    ],
+    [
+     "\\Gamma^{\\phi}_{tr}",
+     "- \\frac{a \\left(\\Lambda a^{4} r \\cos^{4}{\\left(\\theta \\right)} + 2 \\Lambda a^{2} r^{3} \\cos^{2}{\\left(\\theta \\right)} + \\Lambda r^{5} + 3 M a^{2} \\cos^{2}{\\left(\\theta \\right)} - 3 M r^{2} + 3 Q^{2} r\\right)}{3 \\Delta_{r} \\Sigma^{2}}"
+    ],
+    [
+     "\\Gamma^{\\phi}_{t\\theta}",
+     "\\frac{a \\left(\\Lambda a^{4} \\cos^{4}{\\left(\\theta \\right)} + 2 \\Lambda a^{2} r^{2} \\cos^{2}{\\left(\\theta \\right)} + \\Lambda r^{4} + 6 M r - 3 Q^{2}\\right) \\sin{\\left(\\theta \\right)} \\cos{\\left(\\theta \\right)}}{\\Sigma^{2} \\left(\\Lambda a^{2} \\cos^{2}{\\left(\\theta \\right)} + 3\\right) \\left(\\cos{\\left(\\theta \\right)} - 1\\right) \\left(\\cos{\\left(\\theta \\right)} + 1\\right)}"
+    ],
+    [
+     "\\Gamma^{\\phi}_{r\\phi}",
+     "- \\frac{\\Lambda a^{4} r^{3} \\cos^{4}{\\left(\\theta \\right)} + 2 \\Lambda a^{2} r^{5} \\cos^{2}{\\left(\\theta \\right)} + \\Lambda r^{7} + 3 M a^{4} \\cos^{4}{\\left(\\theta \\right)} - 3 M a^{4} \\cos^{2}{\\left(\\theta \\right)} + 3 M a^{2} r^{2} \\cos^{2}{\\left(\\theta \\right)} + 3 M a^{2} r^{2} + 6 M r^{4} - 3 Q^{2} a^{2} r - 3 Q^{2} r^{3} - 3 a^{4} r \\cos^{4}{\\left(\\theta \\right)} - 6 a^{2} r^{3} \\cos^{2}{\\left(\\theta \\right)} - 3 r^{5}}{3 \\Delta_{r} \\Sigma^{2}}"
+    ],
+    [
+     "\\Gamma^{\\phi}_{\\theta\\phi}",
+     "- \\frac{\\left(\\Lambda a^{6} \\cos^{6}{\\left(\\theta \\right)} + 2 \\Lambda a^{4} r^{2} \\cos^{4}{\\left(\\theta \\right)} + \\Lambda a^{2} r^{4} \\cos^{2}{\\left(\\theta \\right)} - 6 M a^{2} r \\cos^{2}{\\left(\\theta \\right)} + 6 M a^{2} r + 3 Q^{2} a^{2} \\cos^{2}{\\left(\\theta \\right)} - 3 Q^{2} a^{2} + 3 a^{4} \\cos^{4}{\\left(\\theta \\right)} + 6 a^{2} r^{2} \\cos^{2}{\\left(\\theta \\right)} + 3 r^{4}\\right) \\sin{\\left(\\theta \\right)} \\cos{\\left(\\theta \\right)}}{\\Sigma^{2} \\left(\\Lambda a^{2} \\cos^{2}{\\left(\\theta \\right)} + 3\\right) \\left(\\cos{\\left(\\theta \\right)} - 1\\right) \\left(\\cos{\\left(\\theta \\right)} + 1\\right)}"
+    ]
+   ],
+   "Ricci": [
+    [
+     "R_{tt}",
+     "\\frac{3 \\left(- \\Lambda^{2} a^{8} \\cos^{8}{\\left(\\theta \\right)} + \\Lambda^{2} a^{8} \\cos^{6}{\\left(\\theta \\right)} - 2 \\Lambda^{2} a^{6} r^{2} \\cos^{6}{\\left(\\theta \\right)} + 3 \\Lambda^{2} a^{6} r^{2} \\cos^{4}{\\left(\\theta \\right)} + 3 \\Lambda^{2} a^{4} r^{4} \\cos^{2}{\\left(\\theta \\right)} + 2 \\Lambda^{2} a^{2} r^{6} \\cos^{2}{\\left(\\theta \\right)} + \\Lambda^{2} a^{2} r^{6} + \\Lambda^{2} r^{8} + 6 \\Lambda M a^{4} r \\cos^{4}{\\left(\\theta \\right)} + 12 \\Lambda M a^{2} r^{3} \\cos^{2}{\\left(\\theta \\right)} + 6 \\Lambda M r^{5} - 4 \\Lambda Q^{2} a^{4} \\cos^{4}{\\left(\\theta \\right)} + \\Lambda Q^{2} a^{4} \\cos^{2}{\\left(\\theta \\right)} - 6 \\Lambda Q^{2} a^{2} r^{2} \\cos^{2}{\\left(\\theta \\right)} - \\Lambda Q^{2} a^{2} r^{2} - 4 \\Lambda Q^{2} r^{4} - 3 \\Lambda a^{6} \\cos^{6}{\\left(\\theta \\right)} - 9 \\Lambda a^{4} r^{2} \\cos^{4}{\\left(\\theta \\right)} - 9 \\Lambda a^{2} r^{4} \\cos^{2}{\\left(\\theta \\right)} - 3 \\Lambda r^{6} - 6 M Q^{2} r + 3 Q^{4} - 3 Q^{2} a^{2} \\cos^{2}{\\left(\\theta \\right)} + 6 Q^{2} a^{2} + 3 Q^{2} r^{2}\\right)}{\\Sigma^{3} \\left(\\Lambda a^{2} + 3\\right)^{2}}"
+    ],
+    [
+     "R_{t\\phi}",
+     "- \\frac{3 a \\left(\\Lambda^{2} a^{8} \\cos^{6}{\\left(\\theta \\right)} + \\Lambda^{2} a^{6} r^{2} \\cos^{6}{\\left(\\theta \\right)} + 3 \\Lambda^{2} a^{6} r^{2} \\cos^{4}{\\left(\\theta \\right)} + 3 \\Lambda^{2} a^{4} r^{4} \\cos^{4}{\\left(\\theta \\right)} + 3 \\Lambda^{2} a^{4} r^{4} \\cos^{2}{\\left(\\theta \\right)} + 3 \\Lambda^{2} a^{2} r^{6} \\cos^{2}{\\left(\\theta \\right)} + \\Lambda^{2} a^{2} r^{6} + \\Lambda^{2} r^{8} + 6 \\Lambda M a^{4} r \\cos^{4}{\\left(\\theta \\right)} + 12 \\Lambda M a^{2} r^{3} \\cos^{2}{\\left(\\theta \\right)} + 6 \\Lambda M r^{5} - 3 \\Lambda Q^{2} a^{4} \\cos^{4}{\\left(\\theta \\right)} + \\Lambda Q^{2} a^{4} \\cos^{2}{\\left(\\theta \\right)} - 5 \\Lambda Q^{2} a^{2} r^{2} \\cos^{2}{\\left(\\theta \\right)} - \\Lambda Q^{2} a^{2} r^{2} - 4 \\Lambda Q^{2} r^{4} - 6 M Q^{2} r + 3 Q^{4} + 6 Q^{2} a^{2} + 6 Q^{2} r^{2}\\right) \\sin^{2}{\\left(\\theta \\right)}}{\\Sigma^{3} \\left(\\Lambda a^{2} + 3\\right)^{2}}"
+    ],
+    [
+     "R_{rr}",
+     "\\frac{\\Lambda a^{4} \\cos^{4}{\\left(\\theta \\right)} + 2 \\Lambda a^{2} r^{2} \\cos^{2}{\\left(\\theta \\right)} + \\Lambda r^{4} - Q^{2}}{\\Delta_{r} \\Sigma}"
+    ],
+    [
+     "R_{\\theta\\theta}",
+     "\\frac{3 \\left(\\Lambda a^{4} \\cos^{4}{\\left(\\theta \\right)} + 2 \\Lambda a^{2} r^{2} \\cos^{2}{\\left(\\theta \\right)} + \\Lambda r^{4} + Q^{2}\\right)}{\\Sigma \\left(\\Lambda a^{2} \\cos^{2}{\\left(\\theta \\right)} + 3\\right)}"
+    ],
+    [
+     "R_{\\phi\\phi}",
+     "\\frac{3 \\left(\\Lambda^{2} a^{10} \\cos^{6}{\\left(\\theta \\right)} + \\Lambda^{2} a^{8} r^{2} \\cos^{6}{\\left(\\theta \\right)} + 3 \\Lambda^{2} a^{8} r^{2} \\cos^{4}{\\left(\\theta \\right)} + 3 \\Lambda^{2} a^{6} r^{4} \\cos^{4}{\\left(\\theta \\right)} + 3 \\Lambda^{2} a^{6} r^{4} \\cos^{2}{\\left(\\theta \\right)} + 3 \\Lambda^{2} a^{4} r^{6} \\cos^{2}{\\left(\\theta \\right)} + \\Lambda^{2} a^{4} r^{6} + \\Lambda^{2} a^{2} r^{8} - 6 \\Lambda M a^{6} r \\cos^{6}{\\left(\\theta \\right)} + 6 \\Lambda M a^{6} r \\cos^{4}{\\left(\\theta \\right)} - 12 \\Lambda M a^{4} r^{3} \\cos^{4}{\\left(\\theta \\right)} + 12 \\Lambda M a^{4} r^{3} \\cos^{2}{\\left(\\theta \\right)} - 6 \\Lambda M a^{2} r^{5} \\cos^{2}{\\left(\\theta \\right)} + 6 \\Lambda M a^{2} r^{5} + 3 \\Lambda Q^{2} a^{6} \\cos^{6}{\\left(\\theta \\right)} - 3 \\Lambda Q^{2} a^{6} \\cos^{4}{\\left(\\theta \\right)} + \\Lambda Q^{2} a^{6} \\cos^{2}{\\left(\\theta \\right)} + 6 \\Lambda Q^{2} a^{4} r^{2} \\cos^{4}{\\left(\\theta \\right)} - 3 \\Lambda Q^{2} a^{4} r^{2} \\cos^{2}{\\left(\\theta \\right)} - \\Lambda Q^{2} a^{4} r^{2} + 5 \\Lambda Q^{2} a^{2} r^{4} \\cos^{2}{\\left(\\theta \\right)} - 4 \\Lambda Q^{2} a^{2} r^{4} + 3 \\Lambda a^{8} \\cos^{6}{\\left(\\theta \\right)} + 3 \\Lambda a^{6} r^{2} \\cos^{6}{\\left(\\theta \\right)} + 9 \\Lambda a^{6} r^{2} \\cos^{4}{\\left(\\theta \\right)} + 9 \\Lambda a^{4} r^{4} \\cos^{4}{\\left(\\theta \\right)} + 9 \\Lambda a^{4} r^{4} \\cos^{2}{\\left(\\theta \\right)} + 9 \\Lambda a^{2} r^{6} \\cos^{2}{\\left(\\theta \\right)} + 3 \\Lambda a^{2} r^{6} + 3 \\Lambda r^{8} + 6 M Q^{2} a^{2} r \\cos^{2}{\\left(\\theta \\right)} - 6 M Q^{2} a^{2} r - 3 Q^{4} a^{2} \\cos^{2}{\\left(\\theta \\right)} + 3 Q^{4} a^{2} - 3 Q^{2} a^{4} \\cos^{2}{\\left(\\theta \\right)} + 6 Q^{2} a^{4} - 3 Q^{2} a^{2} r^{2} \\cos^{2}{\\left(\\theta \\right)} + 9 Q^{2} a^{2} r^{2} + 3 Q^{2} r^{4}\\right) \\sin^{2}{\\left(\\theta \\right)}}{\\Sigma^{3} \\left(\\Lambda a^{2} + 3\\right)^{2}}"
+    ]
+   ],
+   "Einstein": [
+    [
+     "G_{tt}",
+     "- \\frac{3 \\left(- \\Lambda^{2} a^{8} \\cos^{8}{\\left(\\theta \\right)} + \\Lambda^{2} a^{8} \\cos^{6}{\\left(\\theta \\right)} - 2 \\Lambda^{2} a^{6} r^{2} \\cos^{6}{\\left(\\theta \\right)} + 3 \\Lambda^{2} a^{6} r^{2} \\cos^{4}{\\left(\\theta \\right)} + 3 \\Lambda^{2} a^{4} r^{4} \\cos^{2}{\\left(\\theta \\right)} + 2 \\Lambda^{2} a^{2} r^{6} \\cos^{2}{\\left(\\theta \\right)} + \\Lambda^{2} a^{2} r^{6} + \\Lambda^{2} r^{8} + 6 \\Lambda M a^{4} r \\cos^{4}{\\left(\\theta \\right)} + 12 \\Lambda M a^{2} r^{3} \\cos^{2}{\\left(\\theta \\right)} + 6 \\Lambda M r^{5} - 2 \\Lambda Q^{2} a^{4} \\cos^{4}{\\left(\\theta \\right)} - \\Lambda Q^{2} a^{4} \\cos^{2}{\\left(\\theta \\right)} - 6 \\Lambda Q^{2} a^{2} r^{2} \\cos^{2}{\\left(\\theta \\right)} + \\Lambda Q^{2} a^{2} r^{2} - 2 \\Lambda Q^{2} r^{4} - 3 \\Lambda a^{6} \\cos^{6}{\\left(\\theta \\right)} - 9 \\Lambda a^{4} r^{2} \\cos^{4}{\\left(\\theta \\right)} - 9 \\Lambda a^{2} r^{4} \\cos^{2}{\\left(\\theta \\right)} - 3 \\Lambda r^{6} + 6 M Q^{2} r - 3 Q^{4} + 3 Q^{2} a^{2} \\cos^{2}{\\left(\\theta \\right)} - 6 Q^{2} a^{2} - 3 Q^{2} r^{2}\\right)}{\\Sigma^{3} \\left(\\Lambda a^{2} + 3\\right)^{2}}"
+    ],
+    [
+     "G_{t\\phi}",
+     "\\frac{3 a \\left(\\Lambda^{2} a^{8} \\cos^{6}{\\left(\\theta \\right)} + \\Lambda^{2} a^{6} r^{2} \\cos^{6}{\\left(\\theta \\right)} + 3 \\Lambda^{2} a^{6} r^{2} \\cos^{4}{\\left(\\theta \\right)} + 3 \\Lambda^{2} a^{4} r^{4} \\cos^{4}{\\left(\\theta \\right)} + 3 \\Lambda^{2} a^{4} r^{4} \\cos^{2}{\\left(\\theta \\right)} + 3 \\Lambda^{2} a^{2} r^{6} \\cos^{2}{\\left(\\theta \\right)} + \\Lambda^{2} a^{2} r^{6} + \\Lambda^{2} r^{8} + 6 \\Lambda M a^{4} r \\cos^{4}{\\left(\\theta \\right)} + 12 \\Lambda M a^{2} r^{3} \\cos^{2}{\\left(\\theta \\right)} + 6 \\Lambda M r^{5} - 3 \\Lambda Q^{2} a^{4} \\cos^{4}{\\left(\\theta \\right)} - \\Lambda Q^{2} a^{4} \\cos^{2}{\\left(\\theta \\right)} - 7 \\Lambda Q^{2} a^{2} r^{2} \\cos^{2}{\\left(\\theta \\right)} + \\Lambda Q^{2} a^{2} r^{2} - 2 \\Lambda Q^{2} r^{4} + 6 M Q^{2} r - 3 Q^{4} - 6 Q^{2} a^{2} - 6 Q^{2} r^{2}\\right) \\sin^{2}{\\left(\\theta \\right)}}{\\Sigma^{3} \\left(\\Lambda a^{2} + 3\\right)^{2}}"
+    ],
+    [
+     "G_{rr}",
+     "- \\frac{\\Lambda a^{4} \\cos^{4}{\\left(\\theta \\right)} + 2 \\Lambda a^{2} r^{2} \\cos^{2}{\\left(\\theta \\right)} + \\Lambda r^{4} + Q^{2}}{\\Delta_{r} \\Sigma}"
+    ],
+    [
+     "G_{\\theta\\theta}",
+     "- \\frac{3 \\left(\\Lambda a^{4} \\cos^{4}{\\left(\\theta \\right)} + 2 \\Lambda a^{2} r^{2} \\cos^{2}{\\left(\\theta \\right)} + \\Lambda r^{4} - Q^{2}\\right)}{\\Sigma \\left(\\Lambda a^{2} \\cos^{2}{\\left(\\theta \\right)} + 3\\right)}"
+    ],
+    [
+     "G_{\\phi\\phi}",
+     "- \\frac{3 \\left(\\Lambda^{2} a^{10} \\cos^{6}{\\left(\\theta \\right)} + \\Lambda^{2} a^{8} r^{2} \\cos^{6}{\\left(\\theta \\right)} + 3 \\Lambda^{2} a^{8} r^{2} \\cos^{4}{\\left(\\theta \\right)} + 3 \\Lambda^{2} a^{6} r^{4} \\cos^{4}{\\left(\\theta \\right)} + 3 \\Lambda^{2} a^{6} r^{4} \\cos^{2}{\\left(\\theta \\right)} + 3 \\Lambda^{2} a^{4} r^{6} \\cos^{2}{\\left(\\theta \\right)} + \\Lambda^{2} a^{4} r^{6} + \\Lambda^{2} a^{2} r^{8} - 6 \\Lambda M a^{6} r \\cos^{6}{\\left(\\theta \\right)} + 6 \\Lambda M a^{6} r \\cos^{4}{\\left(\\theta \\right)} - 12 \\Lambda M a^{4} r^{3} \\cos^{4}{\\left(\\theta \\right)} + 12 \\Lambda M a^{4} r^{3} \\cos^{2}{\\left(\\theta \\right)} - 6 \\Lambda M a^{2} r^{5} \\cos^{2}{\\left(\\theta \\right)} + 6 \\Lambda M a^{2} r^{5} + 3 \\Lambda Q^{2} a^{6} \\cos^{6}{\\left(\\theta \\right)} - 3 \\Lambda Q^{2} a^{6} \\cos^{4}{\\left(\\theta \\right)} - \\Lambda Q^{2} a^{6} \\cos^{2}{\\left(\\theta \\right)} + 6 \\Lambda Q^{2} a^{4} r^{2} \\cos^{4}{\\left(\\theta \\right)} - 9 \\Lambda Q^{2} a^{4} r^{2} \\cos^{2}{\\left(\\theta \\right)} + \\Lambda Q^{2} a^{4} r^{2} + \\Lambda Q^{2} a^{2} r^{4} \\cos^{2}{\\left(\\theta \\right)} - 2 \\Lambda Q^{2} a^{2} r^{4} + 3 \\Lambda a^{8} \\cos^{6}{\\left(\\theta \\right)} + 3 \\Lambda a^{6} r^{2} \\cos^{6}{\\left(\\theta \\right)} + 9 \\Lambda a^{6} r^{2} \\cos^{4}{\\left(\\theta \\right)} + 9 \\Lambda a^{4} r^{4} \\cos^{4}{\\left(\\theta \\right)} + 9 \\Lambda a^{4} r^{4} \\cos^{2}{\\left(\\theta \\right)} + 9 \\Lambda a^{2} r^{6} \\cos^{2}{\\left(\\theta \\right)} + 3 \\Lambda a^{2} r^{6} + 3 \\Lambda r^{8} - 6 M Q^{2} a^{2} r \\cos^{2}{\\left(\\theta \\right)} + 6 M Q^{2} a^{2} r + 3 Q^{4} a^{2} \\cos^{2}{\\left(\\theta \\right)} - 3 Q^{4} a^{2} + 3 Q^{2} a^{4} \\cos^{2}{\\left(\\theta \\right)} - 6 Q^{2} a^{4} + 3 Q^{2} a^{2} r^{2} \\cos^{2}{\\left(\\theta \\right)} - 9 Q^{2} a^{2} r^{2} - 3 Q^{2} r^{4}\\right) \\sin^{2}{\\left(\\theta \\right)}}{\\Sigma^{3} \\left(\\Lambda a^{2} + 3\\right)^{2}}"
+    ]
+   ]
+  },
+  "how": "cos-u",
+  "seconds": 2463.874871969223,
+  "symbols": "a = \\chi M, Q = qM, \\Sigma = r^2 + a^2\\cos^2\\theta, \\Delta_r = (r^2 + a^2)(1 - \\Lambda r^2/3) - 2Mr + Q^2"
  }
 }

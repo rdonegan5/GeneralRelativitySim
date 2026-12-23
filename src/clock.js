@@ -1,7 +1,7 @@
 // Clocks panel: a far-away clock, a clock hovering at some radius, and the particle's own clock.
 // Units: rs = 1, time in rs/c.
-import { staticClockRate, redshiftedWavelength, wavelengthToRGB } from './physics.js?v=202612230448';
-import { fitCanvas, fmt } from './ui.js?v=202612230448';
+import { staticClockRate, redshiftedWavelength, wavelengthToRGB } from './physics.js?v=202612230948';
+import { fitCanvas, fmt } from './ui.js?v=202612230948';
 
 const GREEN = 530; // nm, what each clock face glows at
 

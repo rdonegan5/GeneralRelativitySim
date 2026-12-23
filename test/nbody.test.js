@@ -184,6 +184,61 @@ test('negative mass: the +M/−M pair runs away together (Bondi 1957), momentum 
   assert.ok(Math.abs(a.x[0] - b.x[0] - 1) < 1e-3, 'their distance stays the same');
 });
 
+test('editing one body (PNSim.set) keeps the others and the clock, and restarts the measurements', () => {
+  const s = binary(1, 1e-3, 1, 0.3, { G: 1, c: 100, pn1: true, rr: false, rtol: 1e-11 });
+  s.add({ m: 0, kind: 'test', x: [5, 0, 0], v: [0, 0.4, 0] });
+  s.advanceTo(period(1, 1) * 3.2);
+  assert.ok(s.measurements()[0].orbits >= 2);
+  const before = s.bodies();
+  const t = s.t;
+  // moving the test particle leaves the tracked pair's measurement alone
+  assert.equal(s.set(3, { x: [6, 1, 0] }), true);
+  assert.ok(s.measurements()[0].orbits >= 2);
+  assert.deepEqual(s.bodies().find((b) => b.id === 3).x, [6, 1, 0]);
+  // a new mass and velocity for body 2: only body 2 changes, time goes on, the tracker starts again
+  assert.equal(s.set(2, { m: 2e-3, v: [0, 1.1, 0] }), true);
+  const after = s.bodies();
+  assert.equal(s.t, t);
+  assert.equal(after.length, 3);
+  const b1 = after.find((b) => b.id === 1), b2 = after.find((b) => b.id === 2);
+  assert.deepEqual(b1, before.find((b) => b.id === 1));
+  assert.equal(b2.m, 2e-3);
+  assert.deepEqual(b2.v, [0, 1.1, 0]);
+  assert.deepEqual(b2.x, before.find((b) => b.id === 2).x);
+  assert.equal(s.measurements()[0].orbits, 0);
+  assert.deepEqual(s.tracked(), [[1, 2]]);
+  // kind 'test' takes the mass away; a mass given back with a kind makes it a star again
+  s.set(2, { kind: 'test' });
+  assert.equal(s.bodies().find((b) => b.id === 2).m, 0);
+  s.set(2, { kind: 'star', m: 1e-3 });
+  assert.equal(s.bodies().find((b) => b.id === 2).kind, 'star');
+  assert.equal(s.set(99, { m: 1 }), false);
+  // and it still integrates
+  s.advanceTo(t + 1);
+  assert.ok(s.t >= t + 1);
+});
+
+test('osculatingOrbit: the elements, period and 1PN advance of a body about another', () => {
+  // Mercury about the Sun from its periapsis state
+  const a = 0.387098 * AU, e = 0.20563, mM = 3.3011e23;
+  const { r, v } = C.periapsisState(G * (M_SUN + mM), a, e);
+  const o = C.osculatingOrbit(G, c, M_SUN, mM, r, v);
+  assert.ok(o.bound);
+  assert.ok(rel(o.a, a) < 1e-12 && Math.abs(o.e - e) < 1e-12);
+  assert.ok(rel(o.period, period(G * (M_SUN + mM), a)) < 1e-12);
+  assert.ok(rel(o.periapsis, a * (1 - e)) < 1e-12);
+  assert.ok(rel(o.advance / (Math.PI / 648000), 0.1035) < 3e-3, `${o.advance / (Math.PI / 648000)}″`);
+  assert.equal(o.sense, 1);
+  // a circular orbit: speed = vCirc, e = 0; going the other way: sense −1
+  const w = C.osculatingOrbit(1, 100, 1, 0, [2, 0, 0], [0, -Math.sqrt(0.5), 0]);
+  assert.ok(w.e < 1e-12 && rel(w.speed, w.vCirc) < 1e-12 && w.sense === -1);
+  // unbound: no period, no advance
+  const u = C.osculatingOrbit(1, 100, 1, 0, [1, 0, 0], [0, 2, 0]);
+  assert.equal(u.bound, false);
+  assert.equal(u.period, null);
+  assert.equal(u.advance, null);
+});
+
 // ---------------------------------------------------------------- two black holes, light
 
 const deflection = (res) => Math.atan2(-res.dir[1], res.dir[0]);

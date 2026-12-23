@@ -7,11 +7,11 @@
     <meta name="theme-color" content="#05060a" />
     <title>Play · General Relativity Simulator</title>
     <meta name="description" content="Fly around a black hole with mass, spin, charge and a cosmological constant, ray-traced exactly (Kerr–Newman–de Sitter). Guided scenarios and a sandbox." />
-    <link rel="stylesheet" href="style.css?v=202612230448" />
-    <link rel="stylesheet" href="workbench.css?v=202612230448" />
-    <link rel="stylesheet" href="play.css?v=202612230448" />
+    <link rel="stylesheet" href="style.css?v=202612230948" />
+    <link rel="stylesheet" href="workbench.css?v=202612230948" />
+    <link rel="stylesheet" href="play.css?v=202612230948" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="icon" href="favicon.svg?v=202612230448" type="image/svg+xml" />
+    <link rel="icon" href="favicon.svg?v=202612230948" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icon-180.png" />
   </head>
   <body class="play">
@@ -35,7 +35,6 @@
         <a href="./">Home</a>
         <a href="play.html" aria-current="page">Play</a>
         <a href="learn.html">Learn</a>
-        <a href="workbench.html" id="wbLink">Workbench</a>
         <a href="sandbox.html">Many bodies</a>
       </nav>
       <button class="icon-btn" id="tourBtn" title="Show the tour of this page">?</button>
@@ -43,31 +42,61 @@
       <button class="icon-btn mobile-only" id="inspBtn" title="Readings">ⓘ</button>
     </header>
 
-    <!-- left edge: the object and the view -->
+    <!-- left edge: the scene editor -->
     <aside id="shelf" class="edge edge-left panel">
-      <h2>Black hole <small>Kerr–Newman–de Sitter</small></h2>
+      <div class="shelf-head">
+        <h2>Scene</h2>
+        <div class="hist-row" id="hist"></div>
+      </div>
+      <label class="start-from">Start from
+        <select id="presetSel" aria-label="Start from a preset scene"></select>
+      </label>
+      <p class="hint-sm">Every value can be dragged or typed (Enter to apply). Ctrl+Z undoes.</p>
+      <h3>Spacetime</h3>
+      <div class="row">
+        <div class="seg small" id="spaceMode" role="radiogroup" aria-label="Spacetime">
+          <button role="radio" data-s="kerr" aria-checked="true" title="The exact rotating, charged black hole with Λ (Kerr–Newman–de Sitter)">Black hole</button>
+          <button role="radio" data-s="typed" aria-checked="false" title="Type your own static, spherical metric (or pick one: wormhole, regular black holes, …)">+ Add a metric</button>
+        </div>
+      </div>
+      <div id="typedBox" class="typed-box" hidden>
+        <label class="start-from">Metric
+          <select id="metricSel" aria-label="A metric to start from"></select>
+        </label>
+        <p class="hint-sm" id="metricAbout"></p>
+        <p class="hint-sm mono">ds² = −A dt² + B dr² + C (dθ² + sin²θ dφ²)</p>
+        <label class="mx"><span>A(r)</span><input id="mA" spellcheck="false" autocomplete="off" /></label>
+        <label class="mx"><span>B(r)</span><input id="mB" spellcheck="false" autocomplete="off" /></label>
+        <label class="mx"><span>C(r)</span><input id="mC" spellcheck="false" autocomplete="off" /></label>
+        <p class="hint-sm">Names: r, M (= 1), Q, Lambda, k; + − * / ^, sqrt, exp, log, sin, … Enter applies. The view, readings, orbits, particles and the Real/What-if check all follow.</p>
+        <div class="row"><button class="btn" id="metricApply">Use this metric</button></div>
+        <p class="err" id="metricErr"></p>
+        <div class="params" id="typedParams"></div>
+      </div>
+      <h3>Black hole <small id="holeSub">Kerr–Newman–de Sitter</small></h3>
       <div class="params" id="params"></div>
+      <div class="row"><label><input type="checkbox" id="lamObs" /> Observed Λ (1.1×10⁻⁵² m⁻²)</label></div>
       <p class="err" id="guardMsg" hidden></p>
+      <h3>Constants of nature <small id="constNote">What-if only</small></h3>
+      <div class="params" id="constParams"></div>
       <h3>Second mass <span class="tag approx" title="No exact metric exists for two black holes">Approximate</span></h3>
       <div class="row">
         <label><input type="checkbox" id="twoOn" /> A second black hole in orbit</label>
       </div>
-      <div class="params" id="twoParams">
-        <label class="param"><span class="top">Mass ratio M₂/M₁ <b id="q2Lbl"></b></span><input type="range" id="q2In" min="0.05" max="1" step="0.01" /><span class="help">The mass slider above is the total. Both holes are non-spinning and uncharged.</span></label>
-        <label class="param"><span class="top">Separation <b id="d2Lbl"></b></span><input type="range" id="d2In" min="0.7" max="2.3" step="0.001" /><span class="help">Centre to centre, in units of the total mass M.</span></label>
-        <div class="row"><label><input type="checkbox" id="inspiral" /> Inspiral by gravitational waves (2.5PN, Peters)</label></div>
-      </div>
-      <p class="hint-sm" id="twoNote" hidden>Each hole bends light by its own exact Schwarzschild law and the two bends are added: exact with one hole, right in the weak field, a model where both bend strongly at once. The holes hold still while light crosses. Spin, charge, Λ and the disk are off in this mode.</p>
-      <p class="hint-sm"><a href="sandbox.html">Many bodies: the post-Newtonian sandbox →</a></p>
+      <div class="params" id="twoParams"></div>
+      <div class="row" id="inspRow"><label><input type="checkbox" id="inspiral" /> Inspiral by gravitational waves (2.5PN, Peters)</label></div>
+      <p class="hint-sm" id="twoNote" hidden>Each hole bends light by its own exact Schwarzschild law and the two bends are added: exact with one hole, right in the weak field, a model where both bend strongly at once. The holes hold still while light crosses. Spin, charge, Λ, the disk and the test particles are off in this mode.</p>
       <h3>Camera</h3>
       <div class="row">
         <div class="seg small" id="camMode" role="radiogroup" aria-label="Camera">
-          <button role="radio" data-c="hover" aria-checked="true" title="Hold still at this distance (a zero-angular-momentum observer)">Hover</button>
+          <button role="radio" data-c="hover" aria-checked="true" title="Hold still at this distance (a zero-angular-momentum observer, firing its rockets)">Hover</button>
+          <button role="radio" data-c="orbit" aria-checked="false" title="Go round on a circular orbit in the equatorial plane (free fall, no rockets)">Orbit</button>
           <button role="radio" data-c="fall" aria-checked="false" title="Let go: fall freely towards the hole">Fall in</button>
         </div>
         <button class="btn" id="fallAgain" hidden>Fall again</button>
       </div>
       <p class="hint-sm" id="camHint"></p>
+      <div class="params" id="camParams"></div>
       <div class="row">
         <label title="Light from the stars is shifted by g (blue when g > 1) and its brightness by g⁴"><input type="checkbox" id="beam" checked /> Starlight blueshift and beaming</label>
       </div>
@@ -76,11 +105,16 @@
         <button class="btn" id="lookReset" hidden>Look at the hole</button>
       </div>
       <p class="hint-sm">Right-drag (or Shift-drag) turns the camera to look around; double-click looks back at the hole.</p>
-      <h3>View</h3>
+      <h3>Sky and disk</h3>
       <div class="row">
         <label><input type="checkbox" id="disk" checked /> Accretion disk</label>
         <label><input type="checkbox" id="grid" /> Grid sky</label>
+        <label><input type="checkbox" id="band" checked /> Milky Way</label>
       </div>
+      <div class="params" id="skyParams"></div>
+      <h3>Time</h3>
+      <div class="params" id="timeParams"></div>
+      <h3>View</h3>
       <div class="row">
         <span class="lbl">Quality</span>
         <div class="seg small" id="quality">
@@ -91,24 +125,57 @@
       </div>
       <div class="row">
         <label><input type="checkbox" id="autohide" checked /> Hide edges when idle</label>
+        <label><input type="checkbox" id="mapOn" checked /> Map</label>
       </div>
-      <h3>Scenarios</h3>
+      <h3>Guided scenarios</h3>
       <div id="shelfScenarios" class="mini-list"></div>
+      <p class="hint-sm"><a href="sandbox.html">Many bodies: the post-Newtonian sandbox →</a></p>
     </aside>
 
-    <!-- right edge: readings -->
+    <!-- right edge: readings, objects, equations -->
     <aside id="inspector" class="edge edge-right panel">
-      <h2>Readings</h2>
-      <p class="summary" id="summary"></p>
-      <dl class="kv" id="readings"></dl>
-      <h3>At the camera</h3>
-      <dl class="kv" id="atCam"></dl>
-      <p class="hint-sm" id="camNote"></p>
-      <h3>Validity</h3>
-      <p class="hint-sm" id="validity"></p>
-      <p class="hint-sm"><a id="wbOpen" href="workbench.html">Open this spacetime in the metric workbench →</a></p>
-      <p class="hint-sm gpu-info" id="gpuInfo"></p>
+      <div class="seg small insp-tabs" id="inspTabs" role="tablist">
+        <button role="tab" data-t="readings" aria-selected="true">Readings</button>
+        <button role="tab" data-t="objects" aria-selected="false">Objects <b id="objCount"></b></button>
+        <button role="tab" data-t="equations" aria-selected="false">Equations</button>
+      </div>
+      <section data-pane="readings">
+        <p class="summary" id="summary"></p>
+        <dl class="kv" id="readings"></dl>
+        <h3>At the camera</h3>
+        <dl class="kv" id="atCam"></dl>
+        <p class="hint-sm" id="camNote"></p>
+        <h3>Validity</h3>
+        <p class="hint-sm" id="validity"></p>
+        <p class="hint-sm gpu-info" id="gpuInfo"></p>
+      </section>
+      <section data-pane="objects" hidden>
+        <p class="hint-sm">Observers, test particles and light rays, in the hole's equatorial plane. Add them on the map (pick a tool, then click), drag them there, or type their values below.</p>
+        <div class="seg small tools" id="tool" role="radiogroup" aria-label="Map tool">
+          <button role="radio" data-t="move" aria-checked="true" title="Select and drag">Move</button>
+          <button role="radio" data-t="particle" aria-checked="false" title="Click on the map: a test particle (on a circular orbit if one exists there)">+ Particle</button>
+          <button role="radio" data-t="photon" aria-checked="false" title="Click on the map: a ray of light">+ Light</button>
+          <button role="radio" data-t="hover" aria-checked="false" title="Click on the map: an observer hovering there">+ Hovering</button>
+          <button role="radio" data-t="orbit" aria-checked="false" title="Click on the map: an observer on a circular orbit">+ Orbiting</button>
+        </div>
+        <p class="err" id="objMsg"></p>
+        <ul class="obj-list" id="objList"></ul>
+        <div id="selBox"></div>
+        <div class="row"><button class="btn" id="clearObjs">Remove all</button><button class="btn" id="relaunchAll">Launch all again</button></div>
+      </section>
+      <section data-pane="equations" hidden>
+        <div id="eqPane"></div>
+      </section>
     </aside>
+
+    <!-- the scene map: drag things here -->
+    <section id="mapPanel" class="edge map-panel" aria-label="Scene map">
+      <div class="map-head">
+        <b>Map</b><span class="hint-sm" title="The equatorial plane, seen from above">from above</span>
+        <button class="icon-btn" id="mapOut" title="Zoom out">−</button><button class="icon-btn" id="mapIn" title="Zoom in">+</button><button class="icon-btn" id="mapFit" title="Fit">⤢</button>
+      </div>
+      <canvas id="map" aria-label="Map of the scene: drag the camera, observers, particles and their velocity arrows"></canvas>
+    </section>
 
     <!-- bottom edge: time and clocks -->
     <footer id="timebar" class="edge edge-bottom">
@@ -150,7 +217,7 @@
       <div class="home-inner">
         <header>
           <h1>General Relativity Simulator</h1>
-          <p>A black hole with mass, spin, charge and a cosmological constant, every light ray traced through the exact Kerr–Newman–de Sitter spacetime.</p>
+          <p>A black hole with mass, spin, charge and a cosmological constant, every light ray traced through the exact Kerr–Newman–de Sitter spacetime. Change any value and see how it reacts.</p>
         </header>
         <div class="home-cols">
           <div class="home-col">
@@ -159,13 +226,14 @@
             <div id="homeScenarios" class="sc-list"></div>
           </div>
           <div class="home-col">
-            <h2>Sandbox</h2>
-            <p class="hint-sm">Every slider, every camera position, the clocks and the constants of nature. Real mode keeps you to what nature allows; What-if lets you break it and says which rule broke.</p>
+            <h2>Sandbox: the scene editor</h2>
+            <p class="hint-sm">Change anything and watch what happens: the hole, the constants of nature, the camera and how it moves, observers, test particles and light rays you place on the map. Every value can be dragged or typed, and Ctrl+Z undoes. Real mode keeps you to what nature allows; What-if lets you break it and says which rule broke.</p>
             <button class="btn primary big" id="goSandbox">Open the sandbox</button>
+            <button class="btn big" id="goPlayground">Start with particles and light round a spinning hole</button>
             <ul class="home-links">
               <li><a href="learn.html">Learn: orbits, clocks, rubber sheet and waves, step by step</a></li>
               <li><a href="./">The front page: what is here</a></li>
-              <li><a href="workbench.html">Metric workbench: any spacetime, its curvature and matter</a></li>
+              <li><a href="workbench.html">Metric workbench (the full table view of any spacetime)</a></li>
               <li><a href="sandbox.html">Many bodies: stars and black holes under post-Newtonian gravity</a></li>
             </ul>
           </div>
@@ -211,6 +279,6 @@
         }, 6000);
       })();
     </script>
-    <script type="module" src="src/play.js?v=202612230448"></script>
+    <script type="module" src="src/play.js?v=202612230948"></script>
   </body>
 </html>

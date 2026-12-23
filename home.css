@@ -19,8 +19,7 @@ a.btn.primary { color: #ffd79a; }
 .hero-pic:hover img { transform: scale(1.02); }
 
 .doors { display: grid; gap: 12px; grid-template-columns: 1fr; }
-@media (min-width: 640px) { .doors { grid-template-columns: 1fr 1fr; } }
-@media (min-width: 1040px) { .doors { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 720px) { .doors { grid-template-columns: repeat(3, 1fr); } }
 .door { display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); text-decoration: none; color: #c3c9d6; font-size: 14px; line-height: 1.5; transition: border-color 0.2s, transform 0.2s; }
 .door:hover { border-color: #6b5320; transform: translateY(-2px); }
 .door b { font-size: 21px; color: var(--ink); }

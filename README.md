@@ -7,10 +7,11 @@ The front page explains what is here and has a **Start** button: a two-minute gu
 
 | Page | What it is |
 |---|---|
-| **Play** (`play.html`) | Fly round a black hole with mass, spin, charge and a cosmological constant; every light ray traced exactly. Guided scenarios or a sandbox. |
+| **Play** (`play.html`) | Fly round a black hole and edit everything live, in the scene: mass, spin, charge, Λ, c and G, the camera, the sky, time; particles, light and observers dragged on a map; your own typed metric. Every light ray traced exactly. Guided scenarios, presets, undo, shareable links. |
 | **Learn** (`learn.html`) | One simple (Schwarzschild) black hole and five effects: light bending, orbits that precess, three clocks, the rubber sheet, gravitational waves, with lessons and the equations. |
-| **Workbench** (`workbench.html`) | Pick or type a spacetime metric; see its curvature, the matter it needs and whether that matter could be real. |
-| **Many bodies** (`sandbox.html`) | Stars and black holes under post-Newtonian gravity (1PN + 2.5PN): precession and inspirals, up to thousands of masses. |
+| **Many bodies** (`sandbox.html`) | Stars and black holes under post-Newtonian gravity (1PN + 2.5PN): precession and inspirals, up to thousands of masses. Drag bodies and their velocity arrows, edit any body's numbers, undo. |
+
+The metric **workbench** (`workbench.html`, linked at the foot of the front page) is the full table view of any spacetime, for the maths; its formulas and typed metrics are also in Play (the Equations tab and Add a metric).
 
 **Real and What-if.** Every page has the same switch. *Real* allows only what nature allows (the measured constants, black holes with a horizon, matter that passes the energy conditions). *What-if* lets you break those rules, and a badge says which one you broke. Every approximation is labelled on screen.
 
@@ -50,6 +51,16 @@ A full-screen black hole with **mass, spin, charge and a cosmological constant**
 - **Zoom** snaps at powers of ten of the distance, with a scale bar at the hole's distance.
 - **Real / What-if**: Real keeps a horizon, the measured constants and Λ = 0 or the observed value; What-if allows naked singularities, huge Λ and other constants, and the badge says which rule broke.
 
+### The scene is the editor
+
+- **Every value is a slider and a typed box** (Enter applies; `1e6`, `4.3×10⁶`, `2,000` all work): mass, spin, charge, ΛM², c and G (What-if), the second mass and separation, the camera's distance, latitude, longitude, field of view and gaze, star density and brightness, time speed. In Real mode a change that would leave real physics is refused, with the reason.
+- **Camera: Hover, Orbit or Fall in.** Orbit rides a circular geodesic in the equatorial plane; the view is aberrated by its speed.
+- **The map** (bottom right): the equatorial plane from above, with the horizons, ergosphere, photon orbits and ISCOs. Drag the camera, a particle, or the tip of its velocity arrow (70 px is the speed of light); wheel zooms.
+- **Objects tab**: add test particles, light rays, hovering and orbiting observers (pick a tool, click the map), select one to type its start, speed and direction, launch it again, or put it on the circular orbit there. Each shows its clock rate, speed, E, L, proper time, laps, tidal stretch. Particles and light are exact geodesics of the current spacetime (`advanceGeodesic` in `core/kerr.ts`); change the hole and they carry on from where they are.
+- **Start from** a preset (stellar, Sgr A*, M87*, near-extreme spin, charged, two holes, naked singularity, huge Λ, slow light, a wormhole, a regular black hole, a playground of particles and light). **Undo / Redo / Reset** (Ctrl+Z, Ctrl+Shift+Z); the whole scene, objects included, is in the URL, so a link reopens it.
+- **Add a metric**: swap the black hole for a typed static, spherical spacetime ds² = −A(r)dt² + B(r)dr² + C(r)dΩ², or pick one: Schwarzschild, Reissner–Nordström, Schwarzschild–de Sitter, negative mass, the Ellis wormhole (two-sided: light through the throat shows another universe), Bardeen and Hayward regular black holes, Janis–Newman–Winicour. `src/sph-metric.js` parses A, B, C with the workbench's whitelisted parser, finds the horizons (A = 0), photon spheres (C/A extremal), circular orbits (Ω² = A′/C′) and the ISCO, runs particles and light, and compiles A, B, C to GLSL dual numbers (value and exact r-derivative) for the tracer (`src/play-sph-shader.js`, which traces each ray in its own plane). The Real/What-if check runs the energy conditions on the typed metric.
+- **Equations tab**: the line element being traced (the Kerr–Newman–de Sitter member the sliders give, or your typed metric), the field equations, and live at the camera the Ricci scalar, Kretschmann, curvature radius, tidal stretch, the matter the metric implies (energy density, pressures, Hawking–Ellis type) and the four energy conditions; under it the exact SymPy formulas for that family (precomputed) or computed in the browser for a typed metric.
+
 ## Many bodies (`sandbox.html`)
 
 Stars and black holes moving under each other's gravity with Einstein's first corrections: the 1PN Einstein–Infeld–Hoffmann equations (precession) and the 2.5PN radiation reaction (pairs spiralling in as they give off gravitational waves), integrated in a Web Worker with an adaptive Dormand–Prince step. Scenarios include Mercury, the S2 star round Sgr A*, a neutron-star binary and **600 stars round Sgr A\***.
@@ -78,6 +89,7 @@ Numbers come from forward-mode automatic differentiation (Taylor jets) in double
 | Light (Play) | Kerr–Newman–de Sitter null geodesics (RK4, float32 on the GPU), the hovering (ZAMO) or falling (E = 1, L = 0 geodesic) camera and its aberration, the disk's redshift for circular orbits, the light-travel delay of the disk pattern, stars as points brightened by the magnification and by g⁴ for their blueshift | rays leaving past max(1.5 × camera distance, 60 M) go to the sky by their direction then (the bend still to come is ≲ 4M/r); rays passing within 10⁻³ rad of the spin axis are traced over the pole; rays reaching the ring singularity of a naked hole are drawn black; disk brightness pattern; magnification from neighbouring pixels (capped at 300); star colours are blackbodies; the falling camera stops just outside the horizon (Boyer–Lindquist coordinates end there) |
 | Light | Schwarzschild null geodesics (leapfrog, step ∝ r), the hovering camera's aberration and blueshift, the disk's redshift for circular orbits, stars as points that brighten | first-order bend outside 60 rs; disk brightness pattern; magnification from neighbouring pixels |
 | Orbits | timelike geodesics (RK4, adaptive step) | test particle (no mass, no radiation), equatorial plane |
+| Typed metrics (Play) | null and timelike geodesics of the typed static spherical metric (RK4; exact derivatives by dual numbers), horizons, photon spheres, ISCO, curvature and matter by automatic differentiation | the disk uses the same illustrative brightness pattern; the far side of a wormhole is drawn with a tinted copy of the sky |
 | Many bodies | | 1PN + 2.5PN post-Newtonian; from 512 masses a Barnes–Hut tree for the Newtonian pull and PN terms for near pairs only |
 | Clocks | √(1 − rs/r), (1 − rs/r)/E | the particle clock's Doppler colour is left out |
 | Sheet | Flamm's paraboloid | (the picture itself: height is not physical, time is left out) |

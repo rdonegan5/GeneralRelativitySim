@@ -2,14 +2,14 @@
 // The workbench pipeline: metric + point → curvature → implied matter → energy conditions →
 // a plain-language reading and the Real / What-if verdict. Pure functions, no DOM.
 
-import { curvature } from './tensors.js?v=202612230448';
+import { curvature } from './tensors.js?v=202612230948';
                                               
                                                   
-import { checkMetricAt } from './metric.js?v=202612230448';
-import { observerFrame, stressEnergy, toFrame, hawkingEllis, energyConditions } from './matter.js?v=202612230448';
+import { checkMetricAt } from './metric.js?v=202612230948';
+import { observerFrame, stressEnergy, toFrame, hawkingEllis, energyConditions } from './matter.js?v=202612230948';
                                                                             
                                             
-import { CODATA, LAMBDA_OBSERVED } from './units.js?v=202612230448';
+import { CODATA, LAMBDA_OBSERVED } from './units.js?v=202612230948';
 
                          
                   
