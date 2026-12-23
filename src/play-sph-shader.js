@@ -8,8 +8,8 @@
 // The camera is a static observer. A ray that ends where A ≤ 0 inside the camera (a horizon) or
 // where C → 0 (a singularity) is black; one that runs out past the escape radius reads the sky.
 // When the metric has two sides (a wormhole, r < 0), the far side gets its own, warmer sky.
-import { SKY_GLSL } from './play-shader.js?v=202612230948';
-import { DUAL_GLSL } from './sph-metric.js?v=202612230948';
+import { SKY_GLSL } from './play-shader.js?v=202612231230';
+import { DUAL_GLSL } from './sph-metric.js?v=202612231230';
 
 export const SPH_UNIFORMS = ['uRes', 'uTanFov', 'uPix', 'uSky', 'uCam', 'uP', 'uHor', 'uEta', 'uMaxSteps', 'uLook', 'uDebug', 'uShift', 'uStars', 'uDisk', 'uDiskR', 'uTime', 'uVel'];
 
@@ -82,7 +82,9 @@ void main() {
   vec2 A0 = fA(rc), B0 = fB(rc), C0 = fC(rc);
   float sA = sqrt(A0.x);
   float L = sqrt(C0.x) * nt / sA;
-  vec4 y = vec4(rc, 0.0, sqrt(B0.x) * n.x / sA, 0.0);
+  // on the far side of a throat (r < 0) "outward" points away from the throat, toward more negative r
+  float sgc = rc < 0.0 ? -1.0 : 1.0;
+  vec4 y = vec4(rc, 0.0, sgc * sqrt(B0.x) * n.x / sA, 0.0);
 
   vec3 col = vec3(0.0);
   float trans = 1.0;

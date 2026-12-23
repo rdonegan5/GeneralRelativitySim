@@ -7,11 +7,11 @@
     <meta name="theme-color" content="#05060a" />
     <title>Play · General Relativity Simulator</title>
     <meta name="description" content="Fly around a black hole with mass, spin, charge and a cosmological constant, ray-traced exactly (Kerr–Newman–de Sitter). Guided scenarios and a sandbox." />
-    <link rel="stylesheet" href="style.css?v=202612230948" />
-    <link rel="stylesheet" href="workbench.css?v=202612230948" />
-    <link rel="stylesheet" href="play.css?v=202612230948" />
+    <link rel="stylesheet" href="style.css?v=202612231230" />
+    <link rel="stylesheet" href="workbench.css?v=202612231230" />
+    <link rel="stylesheet" href="play.css?v=202612231230" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="icon" href="favicon.svg?v=202612230948" type="image/svg+xml" />
+    <link rel="icon" href="favicon.svg?v=202612231230" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icon-180.png" />
   </head>
   <body class="play">
@@ -91,10 +91,19 @@
         <div class="seg small" id="camMode" role="radiogroup" aria-label="Camera">
           <button role="radio" data-c="hover" aria-checked="true" title="Hold still at this distance (a zero-angular-momentum observer, firing its rockets)">Hover</button>
           <button role="radio" data-c="orbit" aria-checked="false" title="Go round on a circular orbit in the equatorial plane (free fall, no rockets)">Orbit</button>
-          <button role="radio" data-c="fall" aria-checked="false" title="Let go: fall freely towards the hole">Fall in</button>
+          <button role="radio" data-c="fall" aria-checked="false" title="Let go: the camera falls freely on a geodesic">Fall</button>
         </div>
         <button class="btn" id="fallAgain" hidden>Fall again</button>
       </div>
+      <div class="row">
+        <span class="lbl">Fall</span>
+        <div class="seg small" id="fallStart" role="radiogroup" aria-label="How the camera starts falling">
+          <button role="radio" data-f="rest" aria-checked="true" title="Let go at rest here">At rest here</button>
+          <button role="radio" data-f="far" aria-checked="false" title="As if dropped from rest far away (E = 1, L = 0)">From far away</button>
+          <button role="radio" data-f="launch" aria-checked="false" title="Launched with a speed and direction (or drag the camera's arrow on the map)">Launched</button>
+        </div>
+      </div>
+      <div class="params" id="fallParams" hidden></div>
       <p class="hint-sm" id="camHint"></p>
       <div class="params" id="camParams"></div>
       <div class="row">
@@ -279,6 +288,6 @@
         }, 6000);
       })();
     </script>
-    <script type="module" src="src/play.js?v=202612230948"></script>
+    <script type="module" src="src/play.js?v=202612231230"></script>
   </body>
 </html>

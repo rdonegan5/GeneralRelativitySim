@@ -1,5 +1,5 @@
 // Runs the many-body engine off the page's thread (N = 1000 costs ~29 ms per 1PN evaluation).
-import { createEngine } from './nbody-engine.js?v=202612230948';
+import { createEngine } from './nbody-engine.js?v=202612231230';
 
 const handle = createEngine();
 self.onmessage = (e) => {

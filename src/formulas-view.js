@@ -1,7 +1,7 @@
 // Exact formulas on screen, shared by the workbench and the Play view's Equations tab:
 // precomputed SymPy results (data/formulas.json), KaTeX from a CDN (plain TeX if it can't load),
 // and the in-browser SymPy worker for typed metrics.
-import * as C from './core/index.js?v=202612230948';
+import * as C from './core/index.js?v=202612231230';
 
 export const el = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -22,7 +22,7 @@ let katexReady = null;
 export async function loadFormulas() {
   if (!FORMULAS) {
     try {
-      FORMULAS = await (await fetch('data/formulas.json?v=202612230948')).json();
+      FORMULAS = await (await fetch('data/formulas.json?v=202612231230')).json();
     } catch {
       FORMULAS = {};
     }
@@ -95,7 +95,7 @@ let worker = null;
 const SYMPY_TIMEOUT = 20000;
 export function runSympy(spec, onStatus) {
   return new Promise((resolve, reject) => {
-    if (!worker) worker = new Worker('src/sympy-worker.js?v=202612230948');
+    if (!worker) worker = new Worker('src/sympy-worker.js?v=202612231230');
     const id = Math.random();
     let timer = null;
     const done = () => {
@@ -123,7 +123,7 @@ export function runSympy(spec, onStatus) {
       }
     };
     worker.addEventListener('message', onMsg);
-    worker.postMessage({ id, spec, how: 'simplify', pyUrl: new URL('src/py/gr_tensors.py?v=202612230948', location.href).href });
+    worker.postMessage({ id, spec, how: 'simplify', pyUrl: new URL('src/py/gr_tensors.py?v=202612231230', location.href).href });
   });
 }
 

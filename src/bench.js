@@ -1,5 +1,5 @@
 // Benchmark page: measures the plan's [est] numbers on this device.
-import * as C from './core/index.js?v=202612230948';
+import * as C from './core/index.js?v=202612231230';
 
 const $ = (id) => document.getElementById(id);
 const results = { started: new Date().toISOString(), env: {}, sympy: {}, lens: [], nbody: [], ad: [] };
@@ -46,7 +46,7 @@ function setSummary(key, what, measured, estimate, reading) {
 
 function sympyRun(spec, how, timeoutMs, w) {
   return new Promise((resolve) => {
-    const worker = w ?? new Worker('src/sympy-worker.js?v=202612230948');
+    const worker = w ?? new Worker('src/sympy-worker.js?v=202612231230');
     const id = Math.random();
     let timer = null;
     let loadSeconds = null;
@@ -64,7 +64,7 @@ function sympyRun(spec, how, timeoutMs, w) {
         resolve({ ...m, loadSeconds, worker });
       }
     };
-    worker.postMessage({ id, spec, how, pyUrl: new URL('src/py/gr_tensors.py?v=202612230948', location.href).href });
+    worker.postMessage({ id, spec, how, pyUrl: new URL('src/py/gr_tensors.py?v=202612231230', location.href).href });
   });
 }
 

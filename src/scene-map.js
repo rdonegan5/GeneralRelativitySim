@@ -4,7 +4,7 @@
 // the second hole. Distances are Boyer–Lindquist r in units of M, drawn to scale.
 //
 // createMap(canvas, hooks) → { draw(), fit(), zoom(f) }. hooks:
-//   scene(): { H, rings: [{r, label, color, dash}], cam: {r, ph, type}, holes: [{x, y, r}] | null,
+//   scene(): { H, rings: [{r, label, color, dash}], cam: {r, ph, type, yaw, arrow: {v, ang, launch} | null}, holes: [{x, y, r}] | null,
 //              items: [{id, kind: 'observer'|'particle'|'photon', r, ph, color, label, trail, arrow: {v, ang} | null}],
 //              selected, tool }
 //   moveCam(r, ph, phase), move(id, r, ph, phase), aim(id, v, ang, phase), add(tool, r, ph), select(id | null),
@@ -167,6 +167,20 @@ export function createMap(canvas, hooks) {
       ctx.lineTo(x + 7 * Math.cos(look - 2.5), y + 7 * Math.sin(look - 2.5));
       ctx.fill();
       if (sc.selected === 'cam' || hover === 'cam') { ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 10, 0, 2 * Math.PI); ctx.stroke(); }
+      if (c.arrow && !off) {
+        // its velocity (falling), or the launch arrow to drag (dashed): 70 px is light speed
+        const [tx, ty] = arrowTip({ r: c.r, ph: c.ph, arrow: c.arrow });
+        ctx.strokeStyle = ctx.fillStyle = c.arrow.launch ? 'rgba(255,138,107,0.85)' : '#ff8a6b';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash(c.arrow.launch ? [4, 3] : []);
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(tx, ty); ctx.stroke();
+        ctx.setLineDash([]);
+        const a = Math.atan2(ty - y, tx - x);
+        ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx - 7 * Math.cos(a - 0.4), ty - 7 * Math.sin(a - 0.4)); ctx.lineTo(tx - 7 * Math.cos(a + 0.4), ty - 7 * Math.sin(a + 0.4)); ctx.fill();
+        ctx.beginPath(); ctx.arc(tx, ty, 5, 0, 2 * Math.PI); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke();
+        if (sc.selected === 'cam') { ctx.setLineDash([2, 3]); ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.arc(x, y, ARROW_PX, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]); }
+        ctx.lineWidth = 1;
+      }
       ctx.fillStyle = '#dfe5f2';
       // keep the label inside the map: to the left of the camera when it is near the right edge
       const label = off ? `camera ${fmtR(c.r)} M →` : 'camera';
@@ -181,7 +195,11 @@ export function createMap(canvas, hooks) {
   // ---------------------------------------------------------------- picking and dragging
   function pick(px, py) {
     const sc = hooks.scene();
-    // arrow tips of the selected item first, then items, then the camera, then holes
+    // arrow tips of the selected item first (the camera's too), then items, then the camera, then holes
+    if (sc.cam.arrow) {
+      const [tx, ty] = arrowTip({ r: sc.cam.r, ph: sc.cam.ph, arrow: sc.cam.arrow });
+      if (Math.hypot(px - tx, py - ty) < 9) return { kind: 'arrow', id: 'cam' };
+    }
     for (const it of sc.items) {
       if (it.arrow && (sc.selected === it.id || it.kind === 'photon')) {
         const [tx, ty] = arrowTip(it);
@@ -255,7 +273,8 @@ export function createMap(canvas, hooks) {
     else if (drag.kind === 'item') hooks.move(drag.id, r, ph, phase);
     else if (drag.kind === 'hole') hooks.moveHole(x, y, phase);
     else if (drag.kind === 'arrow') {
-      const it = hooks.scene().items.find((i) => i.id === drag.id);
+      const sc = hooks.scene();
+      const it = drag.id === 'cam' ? sc.cam : sc.items.find((i) => i.id === drag.id);
       if (!it) return;
       const [x0, y0] = polar(it.r, it.ph);
       const f = frame(it.ph);

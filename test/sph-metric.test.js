@@ -63,6 +63,30 @@ test('Ellis wormhole: two-sided, throat at 0, light passes through', () => {
   assert.ok(l.y[1] < -49, `came out on the far side (r = ${l.y[1]})`);
 });
 
+test('falling cameras: a raindrop into typed Schwarzschild, a launch through the Ellis throat', () => {
+  // dropped from rest far away: at r its speed past the static observer is √(2M/r), E = 1,
+  // and its own time from r0 to r is (2/3)(r0^{3/2} − r^{3/2})/√(2M)
+  const S = makeSph(cat('schw'), {});
+  const r0 = 20;
+  const g = S.launchGeodesic(S, r0, Math.PI / 2, 0, [-1, 0, 0], Math.sqrt(2 / r0));
+  close(g.pt, -1, 1e-12, 'E = 1');
+  S.advanceGeodesic(S, g, 40, { maxSteps: 1e6 });
+  const r = g.y[1];
+  assert.ok(r < r0 - 1 && r > 2, `fell in a bit (r = ${r})`);
+  close(S.zamoVelocity(S, g).v, Math.sqrt(2 / r), 1e-7, 'raindrop speed √(2M/r)');
+  close(g.tau, ((2 / 3) * (r0 ** 1.5 - r ** 1.5)) / Math.sqrt(2), 1e-7, 'raindrop proper time');
+  // Ellis has no pull (A = 1): launched in at 0.5 c it keeps 0.5 c and comes out in the other universe
+  const E = makeSph(cat('ellis'), { k: 3 });
+  const w = E.launchGeodesic(E, 10, Math.PI / 2, 0, [-1, 0, 0], 0.5);
+  E.advanceGeodesic(E, w, 60, { maxSteps: 1e6, rEscape: 1e4 });
+  assert.equal(w.end, 'free');
+  assert.ok(w.y[1] < -5, `through the throat (r = ${w.y[1]})`);
+  const zv = E.zamoVelocity(E, w);
+  close(zv.v, 0.5, 1e-7, 'speed past the static observers');
+  assert.ok(zv.dir[0] < 0, 'still heading to more negative r');
+  close(w.tau, 60 * Math.sqrt(1 - 0.25), 1e-7, 'own time = far time / γ');
+});
+
 test('the curvature pipeline sees the right matter in typed metrics', () => {
   // Schwarzschild typed: vacuum outside; Ellis: negative energy density ρ = −k²/(8π(r²+k²)²)
   const m = C.compileMetric(sphSpec(cat('schw')));

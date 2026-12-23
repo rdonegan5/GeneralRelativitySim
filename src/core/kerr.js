@@ -10,7 +10,7 @@
 // Geometric units (G = c = 1); any length unit, as long as M, a, Q, r share it and Λ is 1/length².
 // For a = 0 it is Reissner–Nordström–de Sitter, for Λ = 0 Kerr–Newman, for Q = 0 Kerr–de Sitter.
 
-import { polyRoots } from './linalg.js?v=202612230948';
+import { polyRoots } from './linalg.js?v=202612231230';
 
                        
             
