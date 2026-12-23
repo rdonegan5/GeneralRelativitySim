@@ -7,11 +7,11 @@
     <meta name="theme-color" content="#05060a" />
     <title>Play · General Relativity Simulator</title>
     <meta name="description" content="Fly around a black hole with mass, spin, charge and a cosmological constant, ray-traced exactly (Kerr–Newman–de Sitter). Guided scenarios and a sandbox." />
-    <link rel="stylesheet" href="style.css?v=202612231230" />
-    <link rel="stylesheet" href="workbench.css?v=202612231230" />
-    <link rel="stylesheet" href="play.css?v=202612231230" />
+    <link rel="stylesheet" href="style.css?v=202612231951" />
+    <link rel="stylesheet" href="workbench.css?v=202612231951" />
+    <link rel="stylesheet" href="play.css?v=202612231951" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="icon" href="favicon.svg?v=202612231230" type="image/svg+xml" />
+    <link rel="icon" href="favicon.svg?v=202612231951" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icon-180.png" />
   </head>
   <body class="play">
@@ -179,9 +179,9 @@
 
     <!-- the scene map: drag things here -->
     <section id="mapPanel" class="edge map-panel" aria-label="Scene map">
-      <div class="map-head">
-        <b>Map</b><span class="hint-sm" title="The equatorial plane, seen from above">from above</span>
-        <button class="icon-btn" id="mapOut" title="Zoom out">−</button><button class="icon-btn" id="mapIn" title="Zoom in">+</button><button class="icon-btn" id="mapFit" title="Fit">⤢</button>
+      <div class="map-head" id="mapHead" title="Drag here to move the map; drag its lower right corner to resize it">
+        <b>Map</b><span class="hint-sm" id="mapSub" title="The equatorial plane, seen from above">from above</span>
+        <button class="icon-btn on" id="mapTurn" aria-pressed="true" title="Turn with the camera: the way it looks is up the map (click for a fixed map, φ = 0 to the right)">⟳</button><button class="icon-btn" id="mapOut" title="Zoom out">−</button><button class="icon-btn" id="mapIn" title="Zoom in">+</button><button class="icon-btn" id="mapFit" title="Fit">⤢</button><button class="icon-btn" id="mapClose" title="Close the map (Map, under the camera settings, brings it back)">×</button>
       </div>
       <canvas id="map" aria-label="Map of the scene: drag the camera, observers, particles and their velocity arrows"></canvas>
     </section>
@@ -288,6 +288,6 @@
         }, 6000);
       })();
     </script>
-    <script type="module" src="src/play.js?v=202612231230"></script>
+    <script type="module" src="src/play.js?v=202612231951"></script>
   </body>
 </html>

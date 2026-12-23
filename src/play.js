@@ -1,15 +1,15 @@
 // Play view: the UI shell (four edges that hide when idle, home with scenarios and sandbox, a
 // three-clock time bar, constants preview-then-apply, Real/What-if) around an exact
 // Kerr–Newman–de Sitter ray tracer (play-shader.js, the float32 twin of core/kerr.ts).
-import * as C from './core/index.js?v=202612231230';
-import { VERT, FRAG } from './play-shader.js?v=202612231230';
-import { FRAG2 } from './play-binary-shader.js?v=202612231230';
-import { firstRun, startTour } from './tour.js?v=202612231230';
-import { field, History, bindHistoryKeys, historyButtons } from './editor.js?v=202612231230';
-import { createMap } from './scene-map.js?v=202612231230';
-import { makeSph, sphGlsl, sphSpec, SPH_CATALOGUE } from './sph-metric.js?v=202612231230';
-import { sphFrag, SPH_UNIFORMS } from './play-sph-shader.js?v=202612231230';
-import { mountEquations } from './play-equations.js?v=202612231230';
+import * as C from './core/index.js?v=202612231951';
+import { VERT, FRAG } from './play-shader.js?v=202612231951';
+import { FRAG2 } from './play-binary-shader.js?v=202612231951';
+import { firstRun, startTour } from './tour.js?v=202612231951';
+import { field, History, bindHistoryKeys, historyButtons } from './editor.js?v=202612231951';
+import { createMap } from './scene-map.js?v=202612231951';
+import { makeSph, sphGlsl, sphSpec, SPH_CATALOGUE } from './sph-metric.js?v=202612231951';
+import { sphFrag, SPH_UNIFORMS } from './play-sph-shader.js?v=202612231951';
+import { mountEquations } from './play-equations.js?v=202612231951';
 
 const K = C.kerr;
 const $ = (id) => document.getElementById(id);
@@ -100,6 +100,7 @@ const hole = (k = consts()) => ({ M: 1, a: state.chi, Q: state.q, Lambda: lambda
 let derivedKey = '';
 let derived = null;
 let derivedPrev = null; // the physics before the last change (to carry a falling camera across it)
+let mapDirty = true; // the map needs drawing
 const typedOn = () => state.space === 'typed' && !state.two;
 let sphCache = { key: '', S: null };
 /** the typed spacetime for the current expressions, Q, Λ and k (throws on a bad expression) */
@@ -157,6 +158,7 @@ function ergoRadius(h, H) {
 
 /** Keep the camera where a ZAMO can be: outside the horizon, inside the cosmological horizon. */
 function clampCamera() {
+  if (falling() && state.camGd.in) return; // the geodesic places it (inside the horizon too)
   if (state.two) {
     const reach = state.d2 / (1 + state.q2); // the lighter hole's distance from the centre of mass
     state.rM = Math.min(2000, Math.max(reach + 4, state.rM));
@@ -244,7 +246,7 @@ function initGL() {
       return { prog, u };
     };
     linkProgram = link;
-    progs.kerr = link(FRAG, ['uRes', 'uTanFov', 'uPix', 'uSky', 'uHole', 'uHor', 'uCam', 'uCamG', 'uCamG2', 'uDebug', 'uEta', 'uMaxSteps', 'uDisk', 'uDiskR', 'uTime', 'uLook', 'uBoost', 'uVel', 'uStars']);
+    progs.kerr = link(FRAG, ['uRes', 'uTanFov', 'uPix', 'uSky', 'uHole', 'uHor', 'uCam', 'uU', 'uE1', 'uE2', 'uE3', 'uPhiEsc', 'uBeam', 'uDebug', 'uEta', 'uMaxSteps', 'uDisk', 'uDiskR', 'uTime', 'uLook', 'uStars']);
     progs.two = link(FRAG2, ['uRes', 'uTanFov', 'uPix', 'uSky', 'uCam', 'uBasis', 'uH1', 'uH2', 'uEta', 'uMaxSteps', 'uEsc', 'uDebug']);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -266,7 +268,7 @@ canvas.addEventListener('webglcontextlost', (e) => {
   stepDownQuality('the graphics card dropped the view (a frame took too long)');
   showProblem('The graphics card dropped the view; restoring it at a lower quality…');
 });
-canvas.addEventListener('webglcontextrestored', () => { initGL(); dirty = true; });
+canvas.addEventListener('webglcontextrestored', () => { targets.full = targets.preview = null; initGL(); dirty = true; });
 initGL();
 
 let tanFov = Math.tan((60 * Math.PI) / 360); // from state.fovDeg (syncAll)
@@ -289,25 +291,77 @@ function stepDownQuality(why) {
   dirty = true;
 }
 
-/** Set the uniforms for a new frame and start drawing it from the bottom strip. */
-function startFrame() {
+// Frames are drawn off screen and only shown once complete, so the view never shows half of one
+// frame over half of another. While things move (dragging, zooming, falling) each frame is first
+// drawn small (a preview that takes a few milliseconds, scaled up), and the full-resolution frame
+// follows as soon as nothing changes.
+const targets = { full: null, preview: null };
+let lastFullMs = 200; // wall time of the last full-resolution frame
+let needFull = false; // a preview is on screen: draw the full frame next
+function target(name, w, h) {
+  let t = targets[name];
+  if (t && t.w === w && t.h === h) return t;
+  if (t) { gl.deleteFramebuffer(t.fb); gl.deleteTexture(t.tex); }
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
+  const fb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  t = targets[name] = { fb, tex, w, h };
+  return t;
+}
+/** put a finished frame on screen (scaled up if it is a preview) */
+function present(t) {
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, t.fb);
+  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+  gl.blitFramebuffer(0, 0, t.w, t.h, 0, 0, canvas.width, canvas.height, gl.COLOR_BUFFER_BIT, gl.LINEAR);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+}
+
+/** Set the uniforms for a new frame and start drawing it from the bottom strip (preview: small, for motion). */
+function startFrame(preview = false) {
   if (!glReady || gl.isContextLost()) return;
   const q = QUALITY[state.quality];
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const w = Math.max(1, Math.round(canvas.clientWidth * dpr * q.scale));
-  const hpx = Math.max(1, Math.round(canvas.clientHeight * dpr * q.scale));
-  if (canvas.width !== w || canvas.height !== hpx) { canvas.width = w; canvas.height = hpx; }
+  const W = Math.max(1, Math.round(canvas.clientWidth * dpr * q.scale));
+  const Hc = Math.max(1, Math.round(canvas.clientHeight * dpr * q.scale));
+  if (canvas.width !== W || canvas.height !== Hc) { canvas.width = W; canvas.height = Hc; }
+  // a preview costs about 20 ms: its share of the pixels follows the last full frame's time
+  const ps = preview ? Math.min(1, Math.max(0.3, Math.sqrt(30 / Math.max(lastFullMs, 1)))) : 1;
+  const small = ps < 0.95;
+  const w = small ? Math.max(1, Math.round(W * ps)) : W;
+  const hpx = small ? Math.max(1, Math.round(Hc * ps)) : Hc;
+  const t = target(small ? 'preview' : 'full', w, hpx);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb);
   gl.viewport(0, 0, w, hpx);
-  if (state.two) return startFrameTwo(w, hpx, q);
-  if (typedOn()) return startFrameSph(w, hpx, q);
+  job = null;
+  if (state.two) startFrameTwo(w, hpx, q);
+  else if (typedOn()) startFrameSph(w, hpx, q);
+  else startFrameKerr(w, hpx, q);
+  if (job) Object.assign(job, { target: t, preview: small });
+}
+function startFrameKerr(w, hpx, q) {
   gl.useProgram(progs.kerr.prog);
   U = progs.kerr.u;
   const P = physics();
   const { h, H } = P;
-  const z = GR().zamo(h, state.rM, state.th);
-  if (!z) return;
+  // the camera: where it is (ingoing azimuth φ̃) and its 4-velocity; its frame works inside the horizon too
+  let pos, u;
+  if (falling() && state.camGd.in) {
+    const g = state.camGd;
+    pos = [g.y[1], g.y[2], g.y[3]];
+    u = K.velocityIn(h, g);
+  } else {
+    const z = K.zamo(h, state.rM, state.th);
+    if (!z) return;
+    pos = [state.rM, state.th, state.ph + K.phiShift(h, state.rM)];
+    const orb = orbiting() ? K.orbiter(h, state.rM) : null;
+    u = orb ? [orb.circ.ut, 0, 0, orb.circ.ut * orb.circ.Omega] : z.u;
+  }
+  const F = K.cameraFrameIn(h, pos[0], pos[1], u);
   const Xi = 1 + (h.Lambda * h.a * h.a) / 3;
-  const rEsc = Math.min(Math.max(1.5 * state.rM, 60), H.cosmo !== null ? 0.9 * H.cosmo : Infinity);
+  const rEsc = Math.min(Math.max(1.5 * Math.abs(pos[0]), 60), H.cosmo !== null ? 0.9 * H.cosmo : Infinity);
   const rCap = H.outer !== null ? H.outer * (1 + 1e-3) + 1e-4 : 0;
   gl.uniform2f(U.uRes, w, hpx);
   gl.uniform1f(U.uTanFov, tanFov);
@@ -315,9 +369,12 @@ function startFrame() {
   gl.uniform1i(U.uSky, state.grid ? 1 : 0);
   gl.uniform4f(U.uHole, h.a, h.Q, h.Lambda, Xi);
   gl.uniform4f(U.uHor, H.outer ?? 0, H.cosmo ?? 0, rEsc, rCap);
-  gl.uniform3f(U.uCam, state.rM, state.th, state.ph);
-  gl.uniform4f(U.uCamG, z.g[0][0], z.g[0][3], z.g[3][3], z.alpha);
-  gl.uniform2f(U.uCamG2, z.g[1][1], z.g[2][2]);
+  gl.uniform3f(U.uCam, pos[0], pos[1], pos[2]);
+  gl.uniform4f(U.uU, F.u[0], F.u[1], F.u[2], F.u[3]);
+  gl.uniform4f(U.uE1, F.e1[0], F.e1[1], F.e1[2], F.e1[3]);
+  gl.uniform4f(U.uE2, F.e2[0], F.e2[1], F.e2[2], F.e2[3]);
+  gl.uniform4f(U.uE3, F.e3[0], F.e3[1], F.e3[2], F.e3[3]);
+  gl.uniform1f(U.uPhiEsc, K.phiShift(h, rEsc));
   gl.uniform1f(U.uEta, q.eta);
   gl.uniform1i(U.uMaxSteps, q.maxSteps);
   const diskOn = state.disk && P.isco !== null;
@@ -328,16 +385,7 @@ function startFrame() {
   gl.uniform2f(U.uLook, state.lookYaw, state.lookPitch);
   gl.uniform1i(U.uDebug, state.debug ? 1 : 0);
   // starlight shift: only meaningful against "far away" (not with Λ, where nothing is at rest there)
-  const beamOn = state.beam && h.Lambda === 0 ? 1 : 0;
-  // a moving camera: straight in uses the precise inward boost, any other velocity the general one
-  const cv = camVelocity();
-  const orb = orbiting() ? GR().orbiter(h, state.rM) : null;
-  const radialIn = cv && cv.v > 0 && cv.dir[0] < 0 && Math.hypot(cv.dir[1], cv.dir[2]) < 1e-9;
-  if (radialIn) gl.uniform4f(U.uBoost, cv.v, 1 / Math.sqrt(1 - cv.v * cv.v), 1 - cv.v, beamOn);
-  else gl.uniform4f(U.uBoost, 0, 1, 1, beamOn);
-  if (cv && cv.v > 0 && !radialIn) gl.uniform4f(U.uVel, cv.v * cv.dir[0], cv.v * cv.dir[1], cv.v * cv.dir[2], 1 / Math.sqrt(1 - cv.v * cv.v));
-  else if (orb && orb.v !== 0) gl.uniform4f(U.uVel, 0, 0, orb.v, orb.gamma);
-  else gl.uniform4f(U.uVel, 0, 0, 0, 1);
+  gl.uniform1f(U.uBeam, state.beam && h.Lambda === 0 ? 1 : 0);
   gl.uniform3f(U.uStars, state.starDensity, state.starBright, state.band ? 1 : 0);
   job = { y: 0, w, h: hpx, started: performance.now() };
 }
@@ -354,6 +402,15 @@ function fallBlocked() {
   return null;
 }
 const falling = () => state.camMode === 'fall' && !fallBlocked() && !!state.camGd;
+/** the falling camera is inside the event horizon, where no observer can hover and far-away time does not reach */
+const camInside = () => { if (!falling() || !state.camGd.in) return false; const o = physics().H.outer; return o !== null && state.camGd.y[1] < o; };
+/** a black-hole (Kerr–Newman–de Sitter) geodesic in ingoing coordinates, for the camera: it falls through the horizon */
+function ingoing(P, g) {
+  const gi = K.toIngoing(P.h, g);
+  gi.in = true;
+  state.fallPh0 = K.phiShift(P.h, g.y[1]); // the map shows φ̃ − this: φ at the start, and no endless winding near the horizon
+  return gi;
+}
 /** Why the camera can't orbit here (null: it can). */
 function orbitBlocked() {
   if (state.two) return 'Orbiting is for one hole (turn the second mass off).';
@@ -375,8 +432,9 @@ function setCamMode(mode) {
   syncAll();
   commit('camMode');
 }
-/** Where a fall stops: just outside the horizon (where the tracer's coordinates still hold), or
- * near a naked singularity's core. null: nowhere (a wormhole). */
+/** Where a fall in a typed metric stops: just outside the horizon (where its tracer's coordinates
+ * still hold), or near a naked singularity's core. null: nowhere (a wormhole). A black hole's camera
+ * falls through the horizon instead (ingoing coordinates; see fallStep). */
 function fallStop() {
   const P = physics();
   const o = P.H.outer;
@@ -408,16 +466,28 @@ function launchCamera() {
   if (typeof lv === 'string') return lv;
   const gd = P.G.launchGeodesic(P.h, state.rM, state.th, state.ph, lv[1], lv[0]);
   if (!gd) return 'the camera cannot start here';
-  state.camGd = gd;
+  state.camGd = typedOn() ? gd : ingoing(P, gd);
   state.fallFrom = { r: state.rM, th: state.th, ph: state.ph };
   state.fallEnded = false;
   state.fallEnd = '';
   return '';
 }
-/** Proper time (M) the fall takes: to its stop, or over the first 3000 M of far-away time. */
+/** The fall's plan: its proper time (M) to the end (or a few times its starting distance away, or
+ * a few orbits), the proper time at which it crosses the horizon (null: it doesn't) and how it ends. */
 function fallDuration() {
   const P = physics();
   const c = { ...state.camGd, y: state.camGd.y.slice() };
+  if (c.in) {
+    const r0 = Math.abs(c.y[1]), far = Math.max(4 * r0, 60), tMax = Math.max(200, 6 * r0 ** 1.5);
+    const o = P.H.outer;
+    const step = Math.max(0.02, Math.min(5, r0 / 60));
+    let tauH = null;
+    for (let i = 0; i < 6000 && c.end === 'free' && c.tau < tMax && Math.abs(c.y[1]) < far; i++) {
+      K.advanceProper(P.h, c, step, { rEscape: 2e5, sigmaStop: SING_STOP ** 2 });
+      if (tauH === null && o !== null && c.y[1] < o) tauH = c.tau;
+    }
+    return { tau: c.tau, tauH, end: c.end };
+  }
   const stop = fallStop();
   // a camera flying off (or through a throat) is timed to a few times its starting distance
   const far = Math.max(4 * Math.abs(c.y[1]), 60);
@@ -425,8 +495,9 @@ function fallDuration() {
     P.G.advanceGeodesic(P.h, c, 12.5, { maxSteps: 4000, rEscape: 2e5 });
     if ((stop !== null && c.y[1] < stop) || Math.abs(c.y[1]) > far) break;
   }
-  return c.tau;
+  return { tau: c.tau, tauH: null, end: c.end };
 }
+const SING_STOP = 0.05; // the view stops this close (in M) to a central singularity
 function startFall() {
   beginFall();
   syncAll();
@@ -445,16 +516,44 @@ function beginFall() {
   fallMsg = why;
   if (why) { state.camMode = 'hover'; state.camGd = null; return; }
   state.camMode = 'fall';
-  // run on the camera's own clock, so the fall takes about ten seconds whatever the distance
-  const tauS = (fallDuration() * Mm()) / consts().c;
+  // a fall again starts looking at the hole, if the last one turned the view by itself
+  if (state.lookAuto) { state.lookAuto = false; state.lookAim = null; state.lookYaw = state.lookPitch = 0; syncLook(); }
+  // run on the camera's own clock: about eight seconds to the horizon (ten if it never gets
+  // there), then slowed so the last stretch inside takes about six (see fallStep)
+  const plan = fallDuration();
+  state.fallPlan = plan;
+  state.fallAuto = true;
+  const tauS = ((plan.tauH ?? plan.tau) * Mm()) / consts().c;
   state.driver = 'camera';
-  state.speedLog = Math.min(3, Math.max(-6, Math.log10(Math.max(tauS, 1e-12) / 10)));
+  state.speedLog = speedFor(tauS, plan.tauH !== null ? 8 : 10);
   state.playing = true;
 }
-/** Let the camera fall on by dtM of far-away time (in M). */
-function fallStep(dtM) {
+const speedFor = (tauS, secs) => Math.min(3, Math.max(-9, Math.log10(Math.max(tauS, 1e-15) / secs)));
+/** Let the camera fall on by dTauM of its own time (a black hole: ingoing coordinates, through the
+ * horizon), or by dtM of far-away time (a typed metric, which stops outside the horizon). In M. */
+function fallStep(dtM, dTauM) {
   const P = physics();
   const gd = state.camGd;
+  if (gd && gd.in) {
+    if (state.fallEnded || state.camHeld || !(dTauM > 0)) return;
+    const o = P.H.outer;
+    const wasOut = o === null || gd.y[1] >= o;
+    K.advanceProper(P.h, gd, dTauM, { rEscape: 2e5, sigmaStop: SING_STOP ** 2 });
+    if (gd.end !== 'free') { state.fallEnd = gd.end; state.fallEnded = true; }
+    if (wasOut && o !== null && gd.y[1] < o) {
+      // across the horizon: far-away time stops meaning anything for the camera; slow down for the inside
+      state.driver = 'camera';
+      const plan = state.fallPlan;
+      if (state.fallAuto && plan && plan.tau > gd.tau) state.speedLog = speedFor(((plan.tau - gd.tau) * Mm()) / consts().c, 6);
+      // straight down (where the camera looks) is dark in here: turn to the horizontal, where the
+      // sky above meets the dark below in a ring of blueshifted starlight (unless the user has turned it)
+      if (Math.hypot(state.lookYaw, state.lookPitch) < 1e-3) { state.lookAim = -1.4; state.lookAuto = true; }
+      syncClocks();
+      syncCamera();
+    }
+    placeFallingCamera(gd.y[1], gd.y[2], gd.y[3] - (state.fallPh0 ?? 0));
+    return;
+  }
   if (!gd || state.fallEnded || state.camHeld || !(dtM > 0)) return;
   const stop = fallStop();
   const below = (g) => stop !== null && g.y[1] < stop;
@@ -474,21 +573,30 @@ function fallStep(dtM) {
     state.fallEnded = true;
   }
   const y = state.camGd.y;
+  placeFallingCamera(y[1], y[2], y[3]);
+}
+function placeFallingCamera(r, th, ph) {
   // past a pole: (−θ, φ) is (θ, φ + π)
-  let th = y[2], ph = y[3];
   th = ((th % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
   if (th > Math.PI) { th = 2 * Math.PI - th; ph += Math.PI; }
-  state.rM = y[1];
+  state.rM = r;
   state.th = Math.min(Math.PI - 1e-3, Math.max(1e-3, th));
   state.ph = ph;
-  // not dirty: restarting every frame would leave a slow GPU with only the bottom strips drawn
+  // not dirty: the frame being drawn finishes first, then the next one starts from here
   fallMoved = true;
+  mapDirty = true;
+}
+/** the falling camera as a Boyer–Lindquist geodesic (outside the horizon), for velocities and clock rates; null inside */
+function camGdBL(P = physics()) {
+  const g = state.camGd;
+  return g && g.in ? K.fromIngoing(P.h, g) : g;
 }
 /** The falling camera's velocity relative to the hovering observer: { v, dir [r, θ, φ] } (dir[0] away from the centre or throat). */
 function camVelocity() {
   if (!falling()) return null;
   const P = physics();
-  const zv = P.G.zamoVelocity(P.h, state.camGd);
+  const g = camGdBL(P);
+  const zv = g ? P.G.zamoVelocity(P.h, g) : null;
   if (!zv) return null;
   return state.rM < 0 ? { v: zv.v, dir: [-zv.dir[0], zv.dir[1], zv.dir[2]], E: zv.E } : zv;
 }
@@ -500,11 +608,13 @@ function camArrow() {
   if (!cv) return null;
   return { v: cv.v, ang: Math.atan2(cv.dir[2], cv.dir[0]) };
 }
-/** dτ/dt of the falling camera */
+/** dτ/dt of the falling camera (NaN inside the horizon, where t does not reach) */
 function camFallRate() {
   const d = new Float64Array(6);
   const P = physics();
-  P.G.rayDerivs(P.h, state.camGd.pt, state.camGd.pp, state.camGd.y, d);
+  const g = camGdBL(P);
+  if (!g) return NaN;
+  P.G.rayDerivs(P.h, g.pt, g.pp, g.y, d);
   return 1 / d[0];
 }
 
@@ -533,14 +643,22 @@ function syncCamera() {
   else if (state.fallEnded) {
     const tau = secs((state.camGd.tau * Mm()) / consts().c);
     hint = {
-      horizon: `Stopped just outside the horizon, at ${fmt(state.rM)} M, after ${tau} on the camera's own clock. Seen from far away the fall never finishes: its far-away clock time grows without limit. Past here the coordinates this view traces light in break down, so the view stops (the camera itself would cross the horizon without noticing anything).`,
+      horizon: `Stopped just outside the horizon, at ${fmt(state.rM)} M, after ${tau} on the camera's own clock. A typed metric's view is traced in coordinates that end at its horizon, so the view stops here (the camera itself would cross without noticing anything; a black hole's camera does fall through).`,
       core: `Stopped at ${fmt(state.rM)} M, near the singular core, after ${tau} on the camera's own clock.`,
       escaped: `Flew off: past 200 000 M after ${tau} on its own clock, so the view stops.`,
-      singular: `Reached the singularity after ${tau} on its own clock; the view stops just before it.`,
+      singular: P.H.outer !== null
+        ? `Reached the singularity after ${tau} of the camera's own time; the view stops ${fmt(SING_STOP)} M from the centre. Inside the horizon r is a time, not a place, and r = 0 is a moment every path inside reaches, as surely as tomorrow comes. Long before it, the tides stretch anything along r and squeeze it sideways without limit (spaghettification).`
+        : `Reached the singularity after ${tau} on its own clock; the view stops just before it.`,
+      cauchy: `Reached the inner horizon (r₋ = ${fmt(P.H.inner)} M) after ${tau} of the camera's own time. The exact solution carries on past it (towards a ring singularity and another universe), but light falling in behind the camera piles up there infinitely blueshifted, and in any real hole that turns the inner horizon into a wall of curvature (mass inflation). Nothing past it is trusted, so the view stops.`,
+      edited: 'The hole was changed while the camera was inside it: there is no hovering observer in there to carry its velocity over by. Fall again.',
     }[state.fallEnd] ?? `Stopped after ${tau}.`;
+  } else if (camInside()) {
+    const plan = state.fallPlan;
+    const left = plan && plan.tau > state.camGd.tau ? secs(((plan.tau - state.camGd.tau) * Mm()) / consts().c) : null;
+    hint = `Inside the event horizon. The camera crossed it without feeling anything, but now no rocket could hold it still: r is a time here and it can only shrink${left ? `, so it reaches ${plan.end === 'cauchy' ? 'the inner horizon' : 'the singularity'} in ${left} of its own time` : ''}. Light from outside keeps falling in after it, so the sky is still there above, squeezed and shifted, bluer towards the horizontal; straight down, where it was looking, is dark (that light would have had to come out of the hole), so the view has turned to the horizontal (double-click to look down again). Slowed down: the speed slider runs on the camera's own clock.`;
   } else {
     const from = { rest: 'let go at rest here', far: 'dropped from rest far away (E = 1, L = 0)', launch: `launched at ${fmt(state.fallV, 3)} c, ${fmt((state.fallAng * 180) / Math.PI, 3)}° from straight out` }[state.fallStart];
-    hint = `Falling freely: ${from}, on an exact geodesic of this spacetime (the camera is a test particle; drag its arrow on the map to launch it another way). Fast past the hovering observers, the view ahead crowds forward and turns bluer and the sky behind reddens. The speed slider runs on the camera's own clock.${state.rM < 0 ? ' It is on the far side of the throat.' : ''}`;
+    hint = `Falling freely: ${from}, on an exact geodesic of this spacetime (the camera is a test particle; drag its arrow on the map to launch it another way). Fast past the hovering observers, the view ahead crowds forward and turns bluer and the sky behind reddens. The speed slider runs on the camera's own clock.${state.rM < 0 ? ' It is on the far side of the throat.' : ''}${!typedOn() && state.fallPlan && state.fallPlan.tauH !== null ? ' It will fall through the horizon and on inside.' : ''}`;
   }
   $('camHint').textContent = hint;
   $('beam').checked = state.beam;
@@ -616,6 +734,8 @@ function startFrameSph(w, hpx, q) {
 function workFrame(budgetMs) {
   if (!job || !glReady || gl.isContextLost()) return;
   const t0 = performance.now();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, job.target.fb);
+  gl.viewport(0, 0, job.w, job.h);
   gl.enable(gl.SCISSOR_TEST);
   while (job && performance.now() - t0 < budgetMs) {
     const rows = Math.min(stripRows, job.h - job.y);
@@ -627,14 +747,22 @@ function workFrame(budgetMs) {
     stripRows = Math.max(4, Math.min(job.h, Math.round(rows * Math.min(2, Math.max(0.5, 8 / Math.max(ms, 0.25))))));
     job.y += rows;
     if (job.y >= job.h) {
-      lastFrameMs = performance.now() - job.started;
+      const done = job;
       job = null;
-      // a full frame slower than ~1.5 s at med/high: step down once (the user can step back up)
-      if (lastFrameMs > 1500 && state.quality !== 'low' && !qualityChosen) stepDownQuality(`a frame took ${Math.round(lastFrameMs)} ms`);
-      syncGpuInfo();
+      gl.disable(gl.SCISSOR_TEST);
+      present(done.target);
+      gl.enable(gl.SCISSOR_TEST);
+      if (done.preview) needFull = true;
+      else {
+        lastFrameMs = lastFullMs = performance.now() - done.started;
+        // a full frame slower than ~1.5 s at med/high: step down once (the user can step back up)
+        if (lastFrameMs > 1500 && state.quality !== 'low' && !qualityChosen) stepDownQuality(`a frame took ${Math.round(lastFrameMs)} ms`);
+        syncGpuInfo();
+      }
     }
   }
   gl.disable(gl.SCISSOR_TEST);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 }
 let qualityChosen = false;
 
@@ -646,7 +774,7 @@ function syncGpuInfo() {
 
 /** For tests: draw a whole frame now. */
 function draw() {
-  startFrame();
+  startFrame(false);
   workFrame(1e9);
 }
 
@@ -688,10 +816,38 @@ function addField(box, spec) {
   return f;
 }
 /** set black-hole values, undone (with the reason) if Real mode forbids the result */
-function setHole(patch) {
+/** Change the hole. scale: distances in M are multiplied by it (a new mass keeps everything at the same distance in metres). */
+function setHole(patch, scale = 1) {
   const before = snapshot();
   Object.assign(state, patch);
-  return changed(before);
+  return changed(before, scale !== 1 && scale > 0 && Number.isFinite(scale) ? () => rescaleScene(scale) : null);
+}
+/**
+ * The mass changed: keep the camera and everything in the scene at the same distance in metres,
+ * so a heavier hole really is bigger in the view and bends the stars more (distances are kept in
+ * units of M, which grow with the mass). Moving things keep their velocity relative to the
+ * hovering observer at their new place; things the horizon now swallows are lost.
+ */
+function rescaleScene(f) {
+  const P = physics();
+  state.rM *= f;
+  if (state.fallFrom) state.fallFrom = { ...state.fallFrom, r: state.fallFrom.r * f };
+  const lo = P.H.outer !== null ? P.H.outer * 1.01 : 0;
+  state.observers = state.observers.filter((o) => {
+    o.r *= f;
+    return o.r > lo && (o.type !== 'orbit' || !!GR().orbiter(P.h, o.r));
+  });
+  for (const o of state.objs) {
+    o.r0 *= f;
+    if (o.trail) o.trail = o.trail.map(([r, ph]) => [r * f, ph]);
+    if (!o.gd || o.gd.end !== 'free') continue;
+    const zv = P.G.zamoVelocity(P.h, o.gd);
+    const y = o.gd.y;
+    const g = zv ? P.G.launchGeodesic(P.h, y[1] * f, y[2], y[3], zv.dir, o.kind === 'photon' ? 1 : Math.min(zv.v, 0.999)) : null;
+    if (g) { g.tau = o.gd.tau; o.gd = g; } else { o.gd.end = 'horizon'; o.dead = 'the horizon grew past it'; }
+  }
+  if (state.two) state.d2 = Math.min(200, Math.max(state.d2 * f, D_MERGE)); // the pair keeps its separation in metres too, within the slider's range
+  mapDirty = true;
 }
 
 // ---------------------------------------------------------------- Add a metric
@@ -753,7 +909,8 @@ function applyTypedInputs() {
 function buildFields() {
   addField('params', {
     id: 'massSun', label: 'Mass', unit: 'M☉', min: 0, max: 10, step: 0.01, ...LOG, lo: 1e-3, hi: 1e12,
-    get: () => state.massSun, set: (v) => setHole({ massSun: v }),
+    // the camera and the scene keep their distance in metres, so the hole grows in the view
+    get: () => state.massSun, set: (v) => setHole({ massSun: v }, state.massSun / v),
     show: () => `M = ${km(Mm())}`,
     help: 'From one sun (a stellar black hole) to ten billion (the biggest quasars). Type any value.',
   });
@@ -982,7 +1139,7 @@ function guardMsg(text) {
 }
 
 /** After a change: in Real mode undo anything that leaves Real, and say why. */
-function changed(before) {
+function changed(before, then = null) {
   if (state.mode === 'real' && before) {
     // judged against the applied constants (a preview is not a change yet)
     const v = validityNow(state.constants);
@@ -995,6 +1152,7 @@ function changed(before) {
     }
   }
   guardMsg('');
+  if (then) then();
   clampCamera();
   if (state.camMode === 'fall') carryCamera();
   syncAll();
@@ -1003,12 +1161,28 @@ function changed(before) {
 /** The spacetime changed under a falling camera: go on from where it is with the same velocity
  * relative to the hovering observer there (as the test particles do). */
 function carryCamera() {
-  const cv = state.camGd && derivedPrev ? derivedPrev.G.zamoVelocity(derivedPrev.h, state.camGd) : null;
+  const old = derivedPrev;
   const P = physics();
+  derivedPrev = P;
+  const prev = state.camGd;
+  if (!prev) return;
+  // the old path as Boyer–Lindquist (a black hole's camera is kept in ingoing coordinates)
+  const bl = prev.in ? (old && old.G === K ? K.fromIngoing(old.h, prev) : null) : prev;
+  if (prev.in && !bl && old && old.H.outer !== null && prev.y[1] < old.H.outer) {
+    // inside the horizon there is no hovering observer to carry the velocity over by: the fall ends
+    state.fallEnded = true;
+    state.fallEnd = 'edited';
+    return;
+  }
+  const cv = bl && old ? old.G.zamoVelocity(old.h, bl) : null;
   if (typedOn()) state.th = HALF_PI;
   const g = cv ? P.G.launchGeodesic(P.h, state.rM, state.th, state.ph, cv.dir, Math.min(cv.v, 0.999)) : null;
-  if (g) { g.tau = state.camGd.tau; state.camGd = g; state.fallEnded = false; } else if (launchCamera()) { state.camMode = 'hover'; state.camGd = null; }
-  derivedPrev = P;
+  if (g) {
+    g.tau = prev.tau;
+    state.camGd = typedOn() ? g : ingoing(P, g);
+    state.fallEnded = false;
+    state.fallEnd = '';
+  } else if (launchCamera()) { state.camMode = 'hover'; state.camGd = null; }
 }
 
 function setMode(mode) {
@@ -1135,9 +1309,13 @@ function fallRows(tM) {
     const dirTxt = cv.v < 1e-9 ? 'at rest' : cv.dir[0] < -0.98 ? 'straight in' : cv.dir[0] > 0.98 ? 'straight out' : `${fmt((Math.atan2(Math.hypot(cv.dir[1], cv.dir[2]), cv.dir[0]) * 180) / Math.PI, 3)}° from straight out`;
     rows.push(['Falling at', `${fmt(cv.v, 4)} c past a hovering observer (${dirTxt})`]);
   }
-  rows.push(['Clock rate dτ/dt', fmt(camFallRate(), 6)]);
-  rows.push(['Energy E, angular momentum L', `${fmt(-gd.pt, 6)}, ${fmt(gd.pp, 5)} M (per unit mass, conserved)`]);
+  const rate = camFallRate();
+  if (camInside()) rows.push(['Inside the horizon', 'r is a time here, not a place: it can only shrink, and no rocket could hold the camera still']);
+  rows.push(['Clock rate dτ/dt', Number.isFinite(rate) ? fmt(rate, 6) : 'none: far-away time t does not reach inside the horizon']);
+  rows.push(['Energy E, angular momentum L', `${fmt(-(gd.in ? gd.pv : gd.pt), 6)}, ${fmt(gd.pp, 5)} M (per unit mass, conserved)`]);
   rows.push(['Its own time since letting go', secs(gd.tau * tM)]);
+  const plan = state.fallPlan;
+  if (gd.in && plan && !state.fallEnded && (plan.end === 'singular' || plan.end === 'cauchy') && plan.tau > gd.tau) rows.push([plan.end === 'singular' ? 'Time left to the singularity' : 'Time left to the inner horizon', secs((plan.tau - gd.tau) * tM)]);
   return rows;
 }
 
@@ -1199,6 +1377,9 @@ function syncKerrReadings(k) {
     } catch (e) {
       note = String(e.message || e);
     }
+  } else if (falling()) {
+    cam.push(...fallRows(tM));
+    note = state.fallEnded ? '' : 'The camera is inside the event horizon, falling freely on an exact geodesic (traced in ingoing coordinates, which go smoothly through the horizon). Its view is traced the same way: light from outside keeps falling in after it, so the sky stays visible above.';
   }
   $('atCam').innerHTML = cam.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
   $('camNote').textContent = note;
@@ -1272,7 +1453,7 @@ function syncClocks() {
   $('clObject').textContent = Number.isFinite(r.object) ? secs(state.tauObj) : '—';
   $('objName').textContent = state.two ? 'Second hole (τ, approx.)' : physics().gas ? 'Gas at ISCO (τ)' : 'Gas (no stable orbit)';
   $('rtGlobal').textContent = '×1';
-  $('rtCamera').textContent = `×${fmt(r.camera, 4)}`;
+  $('rtCamera').textContent = Number.isFinite(r.camera) ? `×${fmt(r.camera, 4)}` : camInside() ? 'inside' : '';
   $('rtObject').textContent = Number.isFinite(r.object) ? `×${fmt(r.object, 4)}` : '';
   for (const el of document.querySelectorAll('.clock')) el.classList.toggle('driver', el.dataset.c === state.driver);
   for (const b of document.querySelectorAll('#driver button')) b.setAttribute('aria-checked', String(b.dataset.d === state.driver));
@@ -1283,6 +1464,20 @@ function syncClocks() {
 }
 
 function advance(dtReal) {
+  if (camInside()) {
+    // inside the hole only the camera's own time runs on: far-away time has stopped meaning anything for it
+    const dTau = 10 ** state.speedLog * dtReal;
+    state.tauCam += dTau;
+    if (state.lookAim !== null && state.lookAim !== undefined) {
+      state.lookPitch += (state.lookAim - state.lookPitch) * Math.min(1, dtReal * 2.5);
+      if (Math.abs(state.lookAim - state.lookPitch) < 1e-3) { state.lookPitch = state.lookAim; state.lookAim = null; }
+      syncLook();
+      fallMoved = true;
+    }
+    fallStep(0, (dTau * consts().c) / Mm());
+    syncFallThrottled();
+    return;
+  }
   const r = rates();
   const rate = r[state.driver];
   if (!Number.isFinite(rate) || rate <= 0) return;
@@ -1294,12 +1489,13 @@ function advance(dtReal) {
   if (Number.isFinite(r.object)) state.tauObj += dt * r.object;
   const dtM = (dt * consts().c) / Mm();
   if (falling()) {
-    fallStep(dtM);
+    fallStep(dtM, dtM * r.camera);
     syncFallThrottled();
   }
   if (orbiting()) {
     state.ph += GR().orbiter(physics().h, state.rM).circ.Omega * dtM;
     fallMoved = true;
+    mapDirty = true;
     syncFallThrottled();
   }
   advanceObjects(dtM);
@@ -1469,7 +1665,6 @@ function thingReadings(t) {
 }
 
 // ---------------------------------------------------------------- the map
-let mapDirty = true;
 const sceneMap = createMap($('map'), {
   scene() {
     const P = physics();
@@ -1710,6 +1905,8 @@ const objInit = (o) => ({ id: o.id, kind: o.kind, r0: o.r0, ph0: o.ph0, v: o.v, 
 function captureScene() {
   const s = {};
   for (const k of SCENE_KEYS) s[k] = state[k];
+  // a falling camera is recorded where its fall began (it may be inside the horizon by now)
+  if (falling() && state.fallFrom) Object.assign(s, { rM: state.fallFrom.r, th: state.fallFrom.th, ph: state.fallFrom.ph });
   s.constants = { ...state.constants };
   s.observers = state.observers.map((o) => ({ ...o }));
   s.objs = state.objs.map(objInit);
@@ -1729,6 +1926,7 @@ function restoreScene(s) {
   if (!byId(state.selected) && state.selected !== 'cam') state.selected = null;
   selBuilt = null;
   state.camHeld = false;
+  state.camGd = null;
   clampCamera();
   if (state.camMode === 'fall') { if (fallBlocked() || launchCamera()) { state.camMode = 'hover'; state.camGd = null; } }
   mapDirty = true;
@@ -1799,7 +1997,7 @@ const SCENARIOS = [
       { set: { two: false, massSun: 10, chi: 0, q: 0, lamMode: 'none', rM: 40, th: 1.48, ph: 0, disk: false, grid: true }, text: () => `A black hole of 10 suns: no spin, no charge, seen from 40 M (${km(40 * Mm())}). The sky is a coloured grid so you can see the bending: every line near the hole is dragged into rings around it.` },
       { set: { rM: 12 }, text: () => 'Closer. The dark disc is the shadow: light aimed inside it falls in. From far away its radius is √27 M ≈ 5.2 M, 2.6 times the horizon, because light passing closer than that spirals in.' },
       { set: { disk: true, grid: false, rM: 30, th: 1.42 }, text: () => 'Add a thin disk of hot gas from the innermost stable orbit (6 M) outwards. Its far side appears lifted over the shadow: that light went over the top of the hole. One side is brighter and bluer: the gas there moves towards you.' },
-      { set: {}, text: () => 'Scroll or pinch to zoom: the distance snaps at powers of ten and the scale bar gives lengths at the hole\'s distance. Drag to fly round; from above the pole the disk is a ring and the shadow round.' },
+      { set: {}, text: () => 'Scroll or pinch to zoom; the scale bar gives lengths at the hole\'s distance. Drag to fly round; from above the pole the disk is a ring and the shadow round.' },
     ],
   },
   {
@@ -1858,14 +2056,14 @@ const SCENARIOS = [
   {
     id: 'fall',
     title: 'Falling in',
-    blurb: 'Hover, look at the blueshifted sky, then let go and fall towards the horizon.',
-    acc: ['exact', 'The camera\'s path (a free-fall geodesic), its view, aberration and the starlight\'s shift are exact. The view stops just outside the horizon, where the coordinates the light is traced in end.'],
+    blurb: 'Hover, look at the blueshifted sky, then let go: through the horizon and on to the singularity.',
+    acc: ['exact', 'The camera\'s path (a free-fall geodesic), its view, aberration and the starlight\'s shift are exact, outside the horizon and inside it: both are traced in ingoing coordinates, which go smoothly through the horizon. The view stops just before the singularity.'],
     steps: [
       { set: { two: false, massSun: 10, chi: 0, q: 0, lamMode: 'none', rM: 20, th: 1.45, ph: 0, disk: false, grid: false, beam: true, lookYaw: 0, lookPitch: 0, camMode: 'hover', speedLog: -3, driver: 'global', playing: true }, text: () => `Hovering 20 M (${km(20 * Mm())}) from a hole of 10 suns. To hold still here the camera has to fire its rockets. Its clock runs at √(1 − 2M/r) = ${fmt(Math.sqrt(1 - 2 / 20), 3)} of a far one, so the starlight it catches is ${fmt(1 / Math.sqrt(1 - 2 / 20), 3)} times bluer and ${fmt((1 / (1 - 2 / 20)) ** 2, 3)} times brighter. Stars stay points; near the shadow the lens squeezes many of them together.` },
       { set: { rM: 3 }, text: () => 'At 3 M the shadow fills half the sky for a hovering camera: any light aimed less than 90° from the hole falls in. The starlight is now 1.73 times bluer and 9 times brighter.' },
       { set: { lookYaw: 3.14159 }, text: () => 'Look away from the hole: the whole outside sky is squeezed into a cone of about 90° across and blueshifted. To look round yourself, right-drag (or Shift-drag) the view; a double-click turns you back to the hole.' },
       { set: { lookYaw: 0, rM: 20, fallStart: 'far', camMode: 'fall' }, text: () => 'Now let go at 20 M. The camera falls freely, moving as if it had dropped from rest far away. The speed slider now runs on the camera\'s own clock. Watch the shadow: while falling it looks smaller than a hovering camera at the same place would see it, because the camera\'s own speed bends the view forward (aberration).' },
-      { set: {}, text: () => 'The fall ends just outside the horizon after a few milliseconds of the camera\'s own time. Seen from far away it never gets there. "At the camera" shows how fast it is passing the hovering observers (close to light speed) and that the sky behind it has turned redder.' },
+      { set: {}, text: () => `The camera crosses the horizon after about ${secs(((2 / 3) * (20 ** 1.5 - 2 ** 1.5) / Math.sqrt(2)) * Mm() / consts().c)} of its own time and feels nothing special there; seen from far away it never gets there at all. Inside, the view slows down: r is now a time, so the singularity is ${secs((((2 / 3) * 2 ** 1.5) / Math.sqrt(2)) * Mm() / consts().c)} ahead whatever it does. The outside sky stays visible above (its light falls in after the camera), shrinking and shifting, and looking down is dark.` },
     ],
   },
   {
@@ -2033,25 +2231,12 @@ function closeConstants(how) {
 // ---------------------------------------------------------------- camera controls
 const pointers = new Map();
 let pinch0 = null;
-let holdUntil = 0;
-let snapped = false;
+/** Zoom: the distance changes smoothly by the factor f, between the horizon and the far limit
+ * (no snapping: the scale bar shows the lengths). A falling camera goes where its path takes it. */
 function zoomBy(f) {
-  if (performance.now() < holdUntil) return;
-  const M = Mm();
-  const before = Math.log10(state.rM * M);
+  if (falling()) return;
   state.rM *= f;
   clampCamera();
-  const after = Math.log10(state.rM * M);
-  // detent at every power of ten of the distance (in metres)
-  const crossed = Math.floor(before) !== Math.floor(after) ? Math.max(Math.floor(before), Math.floor(after)) : null;
-  snapped = false;
-  if (crossed !== null) {
-    const r = 10 ** crossed / M;
-    const prev = state.rM;
-    state.rM = r;
-    clampCamera();
-    if (Math.abs(state.rM - r) < 1e-9 * r) { snapped = true; holdUntil = performance.now() + 280; } else state.rM = prev;
-  }
   syncAll();
 }
 canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoomBy(Math.exp(e.deltaY * 0.0012)); commit('zoom'); }, { passive: false });
@@ -2070,8 +2255,10 @@ canvas.addEventListener('pointermove', (e) => {
   const dx = e.clientX - p.x, dy = e.clientY - p.y;
   p.x = e.clientX;
   p.y = e.clientY;
-  if (pointers.size === 1 && p.look && !state.two) {
+  // a falling camera goes where its path takes it: dragging turns it to look round instead
+  if (pointers.size === 1 && (p.look || falling()) && !state.two) {
     const k = (2 * tanFov) / Math.max(1, Math.min(canvas.clientWidth, canvas.clientHeight)); // rad per px
+    state.lookAim = null;
     state.lookYaw = ((state.lookYaw - dx * k + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
     state.lookPitch = Math.min(1.5, Math.max(-1.5, state.lookPitch + dy * k));
     syncLook();
@@ -2088,8 +2275,9 @@ canvas.addEventListener('pointermove', (e) => {
   }
 });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-canvas.addEventListener('dblclick', () => { state.lookYaw = state.lookPitch = 0; syncLook(); dirty = true; writeHash(); });
+canvas.addEventListener('dblclick', () => { state.lookAim = null; state.lookYaw = state.lookPitch = 0; syncLook(); dirty = true; writeHash(); });
 function syncLook() {
+  mapDirty = true; // the map turns with the view
   const off = Math.hypot(state.lookYaw, state.lookPitch) > 1e-3;
   $('lookReset').hidden = !off;
   $('lookMode').checked = state.lookMode;
@@ -2185,7 +2373,7 @@ function writeHash() {
   hashTimer = setTimeout(() => {
     const p = new URLSearchParams({
       mode: state.mode, m: fmt(state.massSun, 6), chi: state.chi.toFixed(4), q: state.q.toFixed(4), lam: state.lamMode,
-      r: state.rM.toPrecision(6), th: state.th.toFixed(4), ph: state.ph.toFixed(4), disk: state.disk ? '1' : '0', grid: state.grid ? '1' : '0', ql: state.quality,
+      ...(() => { const at = falling() && state.fallFrom ? state.fallFrom : { r: state.rM, th: state.th, ph: state.ph }; return { r: at.r.toPrecision(6), th: at.th.toFixed(4), ph: at.ph.toFixed(4) }; })(), disk: state.disk ? '1' : '0', grid: state.grid ? '1' : '0', ql: state.quality,
     });
     if (state.lamMode === 'custom') p.set('lm2', state.lamM2.toPrecision(4));
     if (state.space === 'typed') { p.set('sp', 't'); p.set('mid', state.typed.id); p.set('mA', state.typed.A); p.set('mB', state.typed.B); p.set('mC', state.typed.C); p.set('mk', String(+state.kT.toPrecision(6))); }
@@ -2230,7 +2418,6 @@ function syncAll(previewOnly) {
   syncCard();
   syncCamera();
   syncLook();
-  $('distance').classList.toggle('snap', snapped);
   if (state.inspTab === 'equations' && syncEquations) syncEquations();
   dirty = true;
   if (!previewOnly) writeHash();
@@ -2280,10 +2467,76 @@ syncEquations = mountEquations($('eqPane'), {
 });
 $('lamObs').addEventListener('change', (e) => { const msg = setHole({ lamMode: e.target.checked ? 'observed' : 'none' }); if (!msg) commit('lamObs'); });
 $('band').addEventListener('change', (e) => { state.band = e.target.checked; syncAll(); commit('band'); });
-$('mapOn').addEventListener('change', (e) => { state.mapOn = e.target.checked; $('mapPanel').hidden = !state.mapOn; if (state.mapOn) sceneMap.fit(); });
+$('mapOn').addEventListener('change', (e) => setMapOn(e.target.checked));
 $('mapIn').addEventListener('click', () => sceneMap.zoom(0.7));
 $('mapOut').addEventListener('click', () => sceneMap.zoom(1 / 0.7));
 $('mapFit').addEventListener('click', () => sceneMap.fit());
+// the map: close it, turn it with the camera or not, move it by its header (remembered)
+function setMapOn(on) {
+  state.mapOn = on;
+  $('mapOn').checked = on;
+  $('mapPanel').hidden = !on;
+  if (on) sceneMap.fit();
+}
+$('mapClose').addEventListener('click', () => setMapOn(false));
+function syncMapTurn() {
+  const on = sceneMap.turning();
+  $('mapTurn').classList.toggle('on', on);
+  $('mapTurn').setAttribute('aria-pressed', String(on));
+  $('mapSub').textContent = on ? 'turns with view' : 'from above';
+}
+$('mapTurn').addEventListener('click', () => {
+  sceneMap.setTurn(!sceneMap.turning());
+  try { localStorage.setItem('grsim.map.turn', sceneMap.turning() ? '1' : '0'); } catch {}
+  syncMapTurn();
+});
+try { if (localStorage.getItem('grsim.map.turn') === '0') sceneMap.setTurn(false); } catch {}
+syncMapTurn();
+{
+  const panel = $('mapPanel');
+  const place = (x, y) => {
+    const w = panel.offsetWidth, h = panel.offsetHeight;
+    x = Math.min(window.innerWidth - Math.min(w, 80), Math.max(Math.min(0, 80 - w), x));
+    y = Math.min(window.innerHeight - 30, Math.max(0, y));
+    panel.classList.add('moved');
+    panel.style.left = `${x}px`;
+    panel.style.top = `${y}px`;
+  };
+  let grab = null;
+  $('mapHead').addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    const b = panel.getBoundingClientRect();
+    grab = { dx: e.clientX - b.left, dy: e.clientY - b.top };
+    $('mapHead').setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  $('mapHead').addEventListener('pointermove', (e) => { if (grab) place(e.clientX - grab.dx, e.clientY - grab.dy); });
+  const drop = () => {
+    if (!grab) return;
+    grab = null;
+    try { localStorage.setItem('grsim.map.pos', JSON.stringify({ x: panel.offsetLeft, y: panel.offsetTop, w: panel.offsetWidth, h: panel.offsetHeight })); } catch {}
+  };
+  $('mapHead').addEventListener('pointerup', drop);
+  $('mapHead').addEventListener('pointercancel', drop);
+  // a double-click on the header puts it back in its corner
+  $('mapHead').addEventListener('dblclick', (e) => {
+    if (e.target.closest('button')) return;
+    panel.classList.remove('moved');
+    panel.style.left = panel.style.top = panel.style.width = panel.style.height = '';
+    try { localStorage.removeItem('grsim.map.pos'); } catch {}
+  });
+  // its size (the corner handle) is remembered too
+  new ResizeObserver(() => {
+    if (!panel.style.width && !panel.style.height) return;
+    try { localStorage.setItem('grsim.map.pos', JSON.stringify({ x: panel.offsetLeft, y: panel.offsetTop, w: panel.offsetWidth, h: panel.offsetHeight, moved: panel.classList.contains('moved') })); } catch {}
+  }).observe(panel);
+  try {
+    const p = JSON.parse(localStorage.getItem('grsim.map.pos') || 'null');
+    if (p && p.w && p.h && window.innerWidth > 700) { panel.style.width = `${p.w}px`; panel.style.height = `${p.h}px`; }
+    if (p && Number.isFinite(p.x) && p.moved !== false) place(p.x, p.y);
+  } catch {}
+  window.addEventListener('resize', () => { if (panel.classList.contains('moved')) place(panel.offsetLeft, panel.offsetTop); });
+}
 $('inspTabs').addEventListener('click', (e) => { const t = e.target.closest('[data-t]')?.dataset.t; if (t) showTab(t); });
 $('tool').addEventListener('click', (e) => { const t = e.target.closest('[data-t]')?.dataset.t; if (t) { state.tool = t; syncObjects(); } });
 $('clearObjs').addEventListener('click', () => { state.observers = []; state.objs = []; state.selected = null; mapDirty = true; syncObjects(); commit('clear'); writeHash(); });
@@ -2303,7 +2556,7 @@ $('inspiral').addEventListener('change', (e) => { state.inspiral = e.target.chec
 $('grid').addEventListener('change', (e) => { state.grid = e.target.checked; syncAll(); commit('grid'); });
 $('beam').addEventListener('change', (e) => { state.beam = e.target.checked; syncAll(); commit('beam'); });
 $('lookMode').addEventListener('change', (e) => { state.lookMode = e.target.checked; });
-$('lookReset').addEventListener('click', () => { state.lookYaw = state.lookPitch = 0; syncLook(); dirty = true; writeHash(); });
+$('lookReset').addEventListener('click', () => { state.lookAim = null; state.lookYaw = state.lookPitch = 0; syncLook(); dirty = true; writeHash(); });
 for (const b of document.querySelectorAll('#camMode button')) b.addEventListener('click', () => setCamMode(b.dataset.c));
 $('fallAgain').addEventListener('click', () => { relaunchFall(); commit('fall'); });
 $('fallStart').addEventListener('click', (e) => {
@@ -2322,6 +2575,7 @@ $('speed').addEventListener('input', (e) => {
   let v = parseFloat(e.target.value);
   if (Math.abs(v - Math.round(v)) < 0.08) v = Math.round(v); // snap to powers of ten
   state.speedLog = v;
+  state.fallAuto = false;
   syncClocks();
 });
 $('playBtn').addEventListener('click', () => { state.playing = !state.playing; syncClocks(); });
@@ -2363,11 +2617,15 @@ function frame(now) {
     advance(dt);
     syncClocksThrottled(now);
   }
-  // a change restarts the frame; the turning disk only asks for the next one once this one is done
+  // a change restarts the frame as a quick preview; motion (the falling or orbiting camera, the
+  // turning disk) asks for the next frame once this one is done, small if full ones are slow; once
+  // nothing changes the full-resolution frame follows
   if (dirty) {
-    startFrame();
+    startFrame(true);
     dirty = false;
-  } else if (!job && (fallMoved || (state.playing && (state.two || (state.disk && physics().isco !== null))))) { startFrame(); fallMoved = false; }
+  } else if (!job && fallMoved) { startFrame(lastFullMs > 90); fallMoved = false; }
+  else if (!job && needFull) { needFull = false; startFrame(false); }
+  else if (!job && state.playing && (state.two || (state.disk && physics().isco !== null))) startFrame(false);
   if (binaryChanged && state.playing) { binaryChanged = false; syncParamsThrottled(now); }
   workFrame(12);
   if (mapDirty && state.mapOn) { mapDirty = false; sceneMap.draw(); syncObjectsThrottled(now); }

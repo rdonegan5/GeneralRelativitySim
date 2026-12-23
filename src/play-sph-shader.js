@@ -8,8 +8,8 @@
 // The camera is a static observer. A ray that ends where A ≤ 0 inside the camera (a horizon) or
 // where C → 0 (a singularity) is black; one that runs out past the escape radius reads the sky.
 // When the metric has two sides (a wormhole, r < 0), the far side gets its own, warmer sky.
-import { SKY_GLSL } from './play-shader.js?v=202612231230';
-import { DUAL_GLSL } from './sph-metric.js?v=202612231230';
+import { SKY_GLSL } from './play-shader.js?v=202612231951';
+import { DUAL_GLSL } from './sph-metric.js?v=202612231951';
 
 export const SPH_UNIFORMS = ['uRes', 'uTanFov', 'uPix', 'uSky', 'uCam', 'uP', 'uHor', 'uEta', 'uMaxSteps', 'uLook', 'uDebug', 'uShift', 'uStars', 'uDisk', 'uDiskR', 'uTime', 'uVel'];
 

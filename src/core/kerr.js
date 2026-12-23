@@ -10,7 +10,7 @@
 // Geometric units (G = c = 1); any length unit, as long as M, a, Q, r share it and Λ is 1/length².
 // For a = 0 it is Reissner–Nordström–de Sitter, for Λ = 0 Kerr–Newman, for Q = 0 Kerr–de Sitter.
 
-import { polyRoots } from './linalg.js?v=202612231230';
+import { polyRoots } from './linalg.js?v=202612231951';
 
                        
             
@@ -579,4 +579,264 @@ export function zamoVelocity(h      , gd          ) {
   const vph = ((up[3] - z.omega * up[0]) * Math.sqrt(z.g[3][3])) / E;
   const v = Math.hypot(vr, vth, vph);
   return { v, dir: v > 0 ? [vr / v, vth / v, vph / v] : [0, 0, 0], E };
+}
+
+// ------------------------------------------------------------------ through the horizon: ingoing coordinates
+// Boyer–Lindquist t and φ run off to infinity at every horizon. Ingoing coordinates
+//   dv = dt + Ξ(r²+a²)/Δr dr,   dφ̃ = dφ + Ξa/Δr dr   (r and θ unchanged)
+// follow light falling in, and in them the metric is regular at every horizon. The momenta are
+// p_v = p_t, p_φ̃ = p_φ and p̃_r = p_r − ΞP/Δr, so the Hamiltonian becomes
+//   2Σ H = Δr p̃_r² + 2ΞP p̃_r + Δθ p_θ² + Ξ²T²/(Δθ sin²θ),   P = (r²+a²)p_v + a p_φ,  T = a sin²θ p_v + p_φ
+// with nothing divided by Δr. A camera falling through the horizon, and light traced back from a
+// camera inside the hole, integrate straight through r₊. (Rays aimed back at a white-hole horizon,
+// which these coordinates do not cover, are the shadow, as before.)
+
+/** g^μν in ingoing coordinates (v, r, θ, φ̃). */
+export function inverseMetricIn(h      , r        , th        )             {
+  const { Sigma, Dr, Dth, Xi, s } = funcs(h, r, th);
+  const a = h.a, s2 = Math.max(s * s, 1e-300), A = r * r + a * a, X2 = Xi * Xi;
+  const vv = (X2 * a * a * s2) / (Dth * Sigma), vp = (X2 * a) / (Dth * Sigma), pp = X2 / (Dth * s2 * Sigma);
+  const vr = (Xi * A) / Sigma, rp = (Xi * a) / Sigma;
+  return [
+    [vv, vr, 0, vp],
+    [vr, Dr / Sigma, 0, rp],
+    [0, 0, Dth / Sigma, 0],
+    [vp, rp, 0, pp],
+  ];
+}
+
+/** g_μν in ingoing coordinates: the inverse of inverseMetricIn (θ decouples; the rest is a 3 × 3 block). */
+export function metricIn(h      , r        , th        )             {
+  const gi = inverseMetricIn(h, r, th);
+  const idx = [0, 1, 3];
+  const m = idx.map((i) => idx.map((j) => gi[i][j]));
+  const det = m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+  const cof = (i        , j        ) => {
+    const rr = [0, 1, 2].filter((x) => x !== i), cc = [0, 1, 2].filter((x) => x !== j);
+    const d = m[rr[0]][cc[0]] * m[rr[1]][cc[1]] - m[rr[0]][cc[1]] * m[rr[1]][cc[0]];
+    return ((i + j) % 2 ? -d : d) / det;
+  };
+  const g = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+  idx.forEach((I, i) => idx.forEach((J, j) => { g[I][J] = cof(j, i); }));
+  g[2][2] = 1 / gi[2][2];
+  return g;
+}
+
+/** y = [v, r, θ, φ̃, p̃_r, p_θ]; p_v and p_φ conserved. Hamilton's equations of the ingoing H (light or particles). */
+export function rayDerivsIn(h      , pv        , pp        , y                   , out                         )       {
+  const r = y[1], th = y[2], pr = y[4], pth = y[5];
+  const a = h.a, L = h.Lambda;
+  const { Sigma, Dr, Dth, Xi, s, c } = funcs(h, r, th);
+  const X2 = Xi * Xi, A = r * r + a * a;
+  const s2 = Math.max(s * s, 1e-300);
+  const P = A * pv + a * pp;
+  const T = a * s2 * pv + pp;
+  const D = Dth * s2;
+  const N = Dr * pr * pr + 2 * Xi * P * pr + Dth * pth * pth + (X2 * T * T) / D;
+  out[0] = (Xi * A * pr + (X2 * a * T) / Dth) / Sigma;
+  out[1] = (Dr * pr + Xi * P) / Sigma;
+  out[2] = (Dth * pth) / Sigma;
+  out[3] = (Xi * a * pr + (X2 * T) / D) / Sigma;
+  const dNr = dDr(h, r) * pr * pr + 4 * Xi * r * pv * pr;
+  const dDth = (-2 * L * a * a * c * s) / 3;
+  const dD = dDth * s2 + 2 * Dth * s * c;
+  const dT = 2 * a * s * c * pv;
+  const dNth = dDth * pth * pth + X2 * ((2 * T * dT) / D - (T * T * dD) / (D * D));
+  out[4] = -dNr / (2 * Sigma) + (N * 2 * r) / (2 * Sigma * Sigma);
+  out[5] = -dNth / (2 * Sigma) + (N * (-2 * a * a * c * s)) / (2 * Sigma * Sigma);
+}
+
+function simpson(f                       , a        , b        , tol        , depth = 0, fa = f(a), fb = f(b), fm = f((a + b) / 2))         {
+  const m = (a + b) / 2, lm = (a + m) / 2, rm = (m + b) / 2;
+  const flm = f(lm), frm = f(rm);
+  const whole = ((b - a) / 6) * (fa + 4 * fm + fb);
+  const left = ((m - a) / 6) * (fa + 4 * flm + fm), right = ((b - m) / 6) * (fm + 4 * frm + fb);
+  if (depth > 40 || Math.abs(left + right - whole) < 15 * tol) return left + right + (left + right - whole) / 15;
+  return simpson(f, a, m, tol / 2, depth + 1, fa, fm, flm) + simpson(f, m, b, tol / 2, depth + 1, fm, fb, frm);
+}
+
+/**
+ * φ̃ − φ at r, outside every horizon: Ξa ∫ dr/Δr, counted from infinity (Λ ≤ 0) or from midway
+ * between the event and cosmological horizons (Λ > 0). Only differences matter: a camera at
+ * (r_c, φ_c) sits at φ̃_c = φ_c + phiShift(r_c), and a ray leaving at r_e, φ̃_e points at the sky
+ * azimuth φ̃_e − phiShift(r_e).
+ */
+export function phiShift(h      , r        )         {
+  if (h.a === 0) return 0;
+  const Xi = 1 + (h.Lambda * h.a * h.a) / 3;
+  const Dr = (x        ) => funcs(h, x, Math.PI / 2).Dr;
+  const H = horizons(h);
+  if (h.Lambda > 0 && H.cosmo !== null) {
+    const r0 = H.outer !== null ? (H.outer + H.cosmo) / 2 : H.cosmo / 2;
+    return Xi * h.a * simpson((x) => 1 / Dr(x), r0, r, 1e-12);
+  }
+  // ∫_r^∞ dr/Δr = ∫_0^{1/r} du / (Δr u²), and Δr u² → 1 (Λ = 0) or ∞ (Λ < 0) as u → 0
+  const g = (u        ) => (u === 0 ? (h.Lambda === 0 ? 1 : 0) : 1 / (Dr(1 / u) * u * u));
+  return -Xi * h.a * simpson(g, 0, 1 / r, 1e-12);
+}
+
+/**
+ * An orthonormal frame for a camera with 4-velocity u (contravariant, ingoing coordinates) at
+ * (r, θ): e₃ along +φ, e₂ along +θ (south) and e₁ the rest (outward), each made orthogonal to u
+ * and to the ones before (Gram–Schmidt). For the ZAMO this is the ZAMO's own frame; for a moving
+ * camera it is that frame boosted to its velocity (up to a small rotation). It exists inside the
+ * horizon too. Returned lowered, so a pixel looking along n (outward, south, east) traces the
+ * past-directed k_μ = −u_μ + n₁e₁_μ + n₂e₂_μ + n₃e₃_μ, with k·u = 1.
+ */
+export function cameraFrameIn(h      , r        , th        , uIn          ) {
+  const g = metricIn(h, r, th);
+  const dot = (x          , y          ) => {
+    let s = 0;
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) s += g[i][j] * x[i] * y[j];
+    return s;
+  };
+  // renormalise (integration drift)
+  const un = Math.sqrt(-dot(uIn, uIn));
+  const u = uIn.map((x) => x / un);
+  const along = (x          , e          , sign        ) => { const k = sign * dot(x, e); return x.map((xi, i) => xi - k * e[i]); };
+  const unit = (x          ) => { const l = Math.sqrt(dot(x, x)); return x.map((xi) => xi / l); };
+  // x + (x·u)u removes the part along u (u·u = −1)
+  const e3 = unit(along([0, 0, 0, 1], u, -1));
+  const e2 = unit(along(along([0, 0, 1, 0], u, -1), e3, 1));
+  const e1 = unit(along(along(along([0, 1, 0, 0], u, -1), e3, 1), e2, 1));
+  const lower = (x          ) => [0, 1, 2, 3].map((m) => g[m][0] * x[0] + g[m][1] * x[1] + g[m][2] * x[2] + g[m][3] * x[3]);
+  return { u: lower(u), e1: lower(e1), e2: lower(e2), e3: lower(e3), up: { u, e1, e2, e3 } };
+}
+
+/** A geodesic in ingoing coordinates: y = [v, r, θ, φ̃, p̃_r, p_θ], p_v and p_φ conserved. */
+                             
+             
+             
+              
+              
+              
+                                                  
+ 
+
+/** A Boyer–Lindquist geodesic (outside the horizon) in ingoing coordinates; v starts at t. */
+export function toIngoing(h      , gd          )             {
+  const [t, r, th, ph, pr, pth] = gd.y;
+  const { Dr, Xi } = funcs(h, r, th);
+  const P = (r * r + h.a * h.a) * gd.pt + h.a * gd.pp;
+  return { pv: gd.pt, pp: gd.pp, y: [t, r, th, ph + phiShift(h, r), pr - (Xi * P) / Dr, pth], mass: gd.mass, tau: gd.tau, end: 'free' };
+}
+
+/** Back to Boyer–Lindquist (outside the horizon only; null inside, where those coordinates do not reach). */
+export function fromIngoing(h      , g            )                  {
+  const [v, r, th, ph, pr, pth] = g.y;
+  const { Dr, Xi } = funcs(h, r, th);
+  if (!(Dr > 0) || !zamo(h, r, th)) return null;
+  const P = (r * r + h.a * h.a) * g.pv + h.a * g.pp;
+  return { pt: g.pv, pp: g.pp, y: [v, r, th, ph - phiShift(h, r), pr + (Xi * P) / Dr, pth], mass: g.mass, tau: g.tau, end: 'free' };
+}
+
+/** 4-velocity (contravariant, ingoing coordinates) of an ingoing geodesic. */
+export function velocityIn(h      , g            )           {
+  const gi = inverseMetricIn(h, g.y[1], g.y[2]);
+  const p = [g.pv, g.y[4], g.y[5], g.pp];
+  return [0, 1, 2, 3].map((m) => gi[m][0] * p[0] + gi[m][1] * p[1] + gi[m][2] * p[2] + gi[m][3] * p[3]);
+}
+
+const gsIn = Array.from({ length: 5 }, () => new Float64Array(6));
+
+/**
+ * Move a particle on by dTau of its own time, in ingoing coordinates: straight through the event
+ * horizon. Ends: 'singular' (Σ below sigmaStop M², default 1e-6: r = 0 without spin, the ring with it), 'cauchy' (reaching the
+ * inner horizon, where the exact solution is not trusted: light falling in behind piles up
+ * infinitely blueshifted), 'escaped' (past rEscape, or nearly at the cosmological horizon).
+ */
+export function advanceProper(h      , g            , dTau        , opts                                                                            = {}) {
+  if (g.end !== 'free' || !(dTau > 0)) return g;
+  const H = horizons(h);
+  const M = Math.abs(h.M) || 1;
+  const eta = opts.eta ?? 0.01;
+  const rEsc = Math.min(opts.rEscape ?? 1e4 * M, (H.cosmo ?? Infinity) * 0.999);
+  const rIn = H.inner !== null && H.outer !== null ? H.inner * (1 + 1e-3) : -Infinity;
+  const y = Float64Array.from(g.y);
+  const [k1, k2, k3, k4, tmp] = gsIn;
+  const tauEnd = g.tau + dTau;
+  const maxSteps = opts.maxSteps ?? 20000;
+  for (let n = 0; n < maxSteps && g.tau < tauEnd; n++) {
+    const r = y[1];
+    const f = funcs(h, r, y[2]);
+    if (f.Sigma < (opts.sigmaStop ?? 1e-6) * M * M) { g.end = 'singular'; break; }
+    if (r > rEsc) { g.end = 'escaped'; break; }
+    rayDerivsIn(h, g.pv, g.pp, y, k1);
+    if (r < rIn && k1[1] < 0) { g.end = 'cauchy'; break; }
+    const distC = H.cosmo !== null ? Math.max(H.cosmo - r, 1e-3 * M) : Infinity;
+    const scale = Math.max(Math.min(Math.sqrt(f.Sigma), distC), 1e-9 * M);
+    const sAbs = Math.abs(f.s);
+    const rate = Math.abs(k1[1]) / scale + Math.abs(k1[2]) + Math.abs(k1[3]) * Math.max(sAbs, 0.2) + 1 / Math.max(r, M) * 0.02 + 1e-12;
+    const dl = Math.min(eta / rate, tauEnd - g.tau);
+    for (let i = 0; i < 6; i++) tmp[i] = y[i] + 0.5 * dl * k1[i];
+    rayDerivsIn(h, g.pv, g.pp, tmp, k2);
+    for (let i = 0; i < 6; i++) tmp[i] = y[i] + 0.5 * dl * k2[i];
+    rayDerivsIn(h, g.pv, g.pp, tmp, k3);
+    for (let i = 0; i < 6; i++) tmp[i] = y[i] + dl * k3[i];
+    rayDerivsIn(h, g.pv, g.pp, tmp, k4);
+    for (let i = 0; i < 6; i++) y[i] += (dl / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]);
+    g.tau += dl;
+  }
+  g.y = Array.from(y);
+  return g;
+}
+
+/**
+ * A light ray traced back from a camera in ingoing coordinates (the shader's loop, in float64):
+ * k = the lowered past-directed momentum [k_v, k_r, k_θ, k_φ], pos = [v, r, θ, φ̃]. 'horizon':
+ * it heads back into the horizon from outside (a white-hole horizon in these coordinates: the
+ * shadow). For 'sky', dir is the direction of travel far away, as traceRay gives it.
+ */
+export function traceRayIn(h      , k          , pos          , opts               = {})            {
+  const H = horizons(h);
+  const eta = opts.eta ?? 0.02;
+  const maxSteps = opts.maxSteps ?? 20000;
+  const M = Math.abs(h.M) || 1;
+  const rEsc = Math.min(opts.rEscape ?? 1000 * M, (H.cosmo ?? Infinity) * 0.95);
+  const rCap = H.outer !== null ? H.outer * (1 + 1e-3) + 1e-4 * M : 0;
+  const pt = k[0], pp = k[3];
+  const y = Float64Array.from([pos[0], pos[1], pos[2], pos[3], k[1], k[2]]);
+  const [k1, k2, k3, k4, tmp] = scratch;
+  // from inside the hole, rays looking down creep back to the far branch of the horizon (towards
+  // another universe, which a real hole replaces with the star that collapsed): p̃_r runs away
+  const pBig = 1e3 * Math.max(1, Math.abs(k[0]), Math.abs(k[1]), Math.abs(k[2]));
+  let steps = 0;
+  for (; steps < maxSteps; steps++) {
+    const r = y[1];
+    rayDerivsIn(h, pt, pp, y, k1);
+    if (H.outer !== null && r < rCap && k1[1] < 0) return { end: 'horizon', steps, y: Array.from(y), pt, pp };
+    if (H.outer !== null && r < H.outer && !(Math.abs(y[4]) < pBig)) return { end: 'horizon', steps, y: Array.from(y), pt, pp };
+    const f = funcs(h, r, y[2]);
+    if (f.Sigma < 1e-4 * M * M) return { end: 'singular', steps, y: Array.from(y), pt, pp };
+    if (r > rEsc && k1[1] > 0) {
+      const { s, c, Dr, Xi } = f;
+      const ph = y[3] - phiShift(h, r);
+      const cp = Math.cos(ph), sp = Math.sin(ph);
+      const vr = k1[1], vth = r * k1[2], vph = r * s * (k1[3] - ((Xi * h.a) / Dr) * k1[1]);
+      const dx = vr * s * cp + vth * c * cp - vph * sp;
+      const dy = vr * s * sp + vth * c * sp + vph * cp;
+      const dz = vr * c - vth * s;
+      const l = Math.hypot(dx, dy, dz);
+      return { end: 'sky', steps, y: Array.from(y), pt, pp, dir: [dx / l, dy / l, dz / l] };
+    }
+    const dist = H.outer !== null && r > H.outer ? Math.max(r - H.outer, 1e-3 * M) : Math.max(r, 1e-3 * M);
+    const distC = H.cosmo !== null ? Math.max(H.cosmo - r, 1e-3 * M) : Infinity;
+    const sAbs = Math.abs(f.s);
+    const pole = pp !== 0 ? Math.max(1, 0.2 / Math.max(sAbs, POLE_SNAP)) : 1;
+    const rate = Math.abs(k1[1]) / Math.min(dist, r, distC) + Math.abs(k1[2]) * pole + Math.abs(k1[3]) * (pp !== 0 ? Math.max(sAbs, 0.2) : sAbs) + 1e-12;
+    const dl = eta / rate;
+    for (let i = 0; i < 6; i++) tmp[i] = y[i] + 0.5 * dl * k1[i];
+    rayDerivsIn(h, pt, pp, tmp, k2);
+    for (let i = 0; i < 6; i++) tmp[i] = y[i] + 0.5 * dl * k2[i];
+    rayDerivsIn(h, pt, pp, tmp, k3);
+    for (let i = 0; i < 6; i++) tmp[i] = y[i] + dl * k3[i];
+    rayDerivsIn(h, pt, pp, tmp, k4);
+    for (let i = 0; i < 6; i++) y[i] += (dl / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]);
+  }
+  return { end: 'steps', steps, y: Array.from(y), pt, pp };
+}
+
+/** The past-directed photon momentum for a pixel looking along n (outward, south, east) from a camera frame (cameraFrameIn). */
+export function pixelMomentum(frame                                                           , n                          )           {
+  return [0, 1, 2, 3].map((m) => -frame.u[m] + n[0] * frame.e1[m] + n[1] * frame.e2[m] + n[2] * frame.e3[m]);
 }

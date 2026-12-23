@@ -178,7 +178,12 @@ section[data-pane][hidden] { display: none; }
 #selBox .params { gap: 8px; }
 .map-panel { right: 336px; bottom: 82px; width: 280px; height: 300px; border-radius: 12px; padding: 0; display: flex; flex-direction: column; overflow: hidden; }
 .map-panel[hidden] { display: none; }
-.map-head { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; font-size: 13px; }
+.map-head { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; font-size: 13px; cursor: move; touch-action: none; user-select: none; }
+.map-head .icon-btn { cursor: pointer; }
+.map-head .icon-btn.on { color: var(--accent, #ffb547); }
+.map-panel { resize: both; min-width: 170px; min-height: 170px; max-width: 90vw; max-height: 80vh; }
+.map-panel.moved { right: auto; bottom: auto; }
+body.idle .map-panel.moved:not(:hover) { transform: none; opacity: 0.55; }
 .map-head .hint-sm { margin: 0 auto 0 0; font-size: 11px; color: var(--dim); }
 .map-head .icon-btn { min-width: 26px; height: 24px; font-size: 13px; }
 #map { flex: 1; width: 100%; min-height: 0; display: block; touch-action: none; }

@@ -10,9 +10,9 @@
 // is still a jet of order 1, which gives its exact derivative for the contracted Bianchi
 // identity ∇_a G^a_b = 0 (a test of the whole pipeline).
 
-import { Jet, mulAcc, axpy, monomialIndex } from './taylor.js?v=202612231230';
+import { Jet, mulAcc, axpy, monomialIndex } from './taylor.js?v=202612231951';
                                                   
-import { checkMetricAt } from './metric.js?v=202612231230';
+import { checkMetricAt } from './metric.js?v=202612231951';
                                                
 
                             

@@ -3,7 +3,10 @@
 // particles and light rays (drag the dot to move it, the arrow tip to aim it and set its speed), and
 // the second hole. Distances are Boyer–Lindquist r in units of M, drawn to scale.
 //
-// createMap(canvas, hooks) → { draw(), fit(), zoom(f) }. hooks:
+// By default the map turns with the camera, so the way the camera looks is always up the map and
+// its left and right are the view's (setTurn(false): φ = 0 to the right, fixed).
+//
+// createMap(canvas, hooks) → { draw(), fit(), zoom(f), setTurn(on) }. hooks:
 //   scene(): { H, rings: [{r, label, color, dash}], cam: {r, ph, type, yaw, arrow: {v, ang, launch} | null}, holes: [{x, y, r}] | null,
 //              items: [{id, kind: 'observer'|'particle'|'photon', r, ph, color, label, trail, arrow: {v, ang} | null}],
 //              selected, tool }
@@ -20,6 +23,8 @@ export function createMap(canvas, hooks) {
   let drag = null;
   let hover = null;
   let W = 0, Hh = 0, dpr = 1;
+  let turn = true; // turn with the camera
+  let rot = 0; // the map's rotation (rad, counter-clockwise)
 
   const size = () => {
     dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -31,11 +36,18 @@ export function createMap(canvas, hooks) {
     }
   };
   const k = () => Math.min(W, Hh) / (2 * half); // px per M
-  const toPx = (x, y) => [W / 2 + x * k(), Hh / 2 - y * k()];
-  const toM = (px, py) => [(px - W / 2) / k(), (Hh / 2 - py) / k()];
+  const toPx = (x, y) => {
+    const c = Math.cos(rot), s = Math.sin(rot);
+    return [W / 2 + (x * c - y * s) * k(), Hh / 2 - (x * s + y * c) * k()];
+  };
+  const toM = (px, py) => {
+    const xr = (px - W / 2) / k(), yr = (Hh / 2 - py) / k();
+    const c = Math.cos(rot), s = Math.sin(rot);
+    return [xr * c + yr * s, -xr * s + yr * c];
+  };
   const polar = (r, ph) => toPx(r * Math.cos(ph), r * Math.sin(ph));
   /** local frame at azimuth ph: outward and east (+φ) unit vectors, in screen px directions */
-  const frame = (ph) => ({ out: [Math.cos(ph), -Math.sin(ph)], east: [-Math.sin(ph), -Math.cos(ph)] });
+  const frame = (ph) => ({ out: [Math.cos(ph + rot), -Math.sin(ph + rot)], east: [-Math.sin(ph + rot), -Math.cos(ph + rot)] });
   const arrowTip = (it) => {
     const [x, y] = polar(it.r, it.ph);
     const f = frame(it.ph);
@@ -64,6 +76,9 @@ export function createMap(canvas, hooks) {
     size();
     if (!W || !Hh) return;
     const sc = hooks.scene();
+    // turned so the camera's line of sight (to the hole, then turned by the free look) points up;
+    // held still while something on the map is being dragged
+    if (!drag || drag.kind === 'pan') rot = turn && !sc.holes ? -sc.cam.ph - Math.PI / 2 - (sc.cam.yaw || 0) : 0;
     if (auto) {
       const want = Math.max(8, sc.cam.r * 1.15);
       if (want > half * 1.02 || want < half * 0.6) half = sc.H.cosmo ? Math.min(want, sc.H.cosmo * 1.1) : want;
@@ -112,6 +127,7 @@ export function createMap(canvas, hooks) {
       // the spin direction
       if (sc.spin) {
         const R = Math.max(12, (sc.rings[0]?.r || 1) * kk * 0.6);
+        // (an arc round the centre: the same whichever way the map is turned)
         ctx.strokeStyle = 'rgba(255,181,71,0.7)';
         ctx.beginPath(); ctx.arc(cx, cy, R, -2.2, -0.9); ctx.stroke();
         const s = Math.sign(sc.spin);
@@ -159,7 +175,8 @@ export function createMap(canvas, hooks) {
       let [x, y] = polar(c.r, c.ph);
       const off = x < 8 || y < 8 || x > W - 8 || y > Hh - 8;
       x = Math.min(W - 8, Math.max(8, x)); y = Math.min(Hh - 8, Math.max(8, y));
-      const look = Math.atan2(cy - y, cx - x) + (c.yaw || 0);
+      // the free look turns the view left for a positive yaw (play-shader.js), so the wedge turns that way too
+      const look = Math.atan2(cy - y, cx - x) - (c.yaw || 0);
       ctx.fillStyle = c.type === 'fall' ? '#ff8a6b' : c.type === 'orbit' ? '#7de0a0' : '#6fb7ff';
       ctx.beginPath();
       ctx.moveTo(x + 9 * Math.cos(look), y + 9 * Math.sin(look));
@@ -285,7 +302,8 @@ export function createMap(canvas, hooks) {
   }
 
   new ResizeObserver(() => draw()).observe(canvas);
-  return { draw, fit, zoom };
+  const setTurn = (on) => { turn = !!on; draw(); };
+  return { draw, fit, zoom, setTurn, turning: () => turn };
 }
 
 const fmtR = (r) => (r >= 100 ? Math.round(r).toLocaleString('en') : +r.toPrecision(3));
