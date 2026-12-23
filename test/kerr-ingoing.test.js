@@ -143,3 +143,16 @@ test('phiShift: exact (partial fractions) matches quadrature, and is instant at 
     }
   }
 });
+
+test('tides: Schwarzschild and Reissner–Nordström closed forms', () => {
+  for (const r of [0.3, 2, 10]) {
+    const s = K.tides(hole(0), r, 1.1);
+    close(s.stretch, 2 / r ** 3, 1e-12, 'Schwarzschild stretch');
+    close(s.squeeze, 1 / r ** 3, 1e-12, 'Schwarzschild squeeze');
+    const q = K.tides(hole(0, 0.6), r, 1.1);
+    close(q.stretch, 2 / r ** 3 - (3 * 0.36) / r ** 4, 1e-12, 'RN stretch');
+    close(q.squeeze, 1 / r ** 3 - 0.36 / r ** 4, 1e-12, 'RN squeeze');
+  }
+  // on the axis of a spinning hole far away it tends to Schwarzschild
+  close(K.tides(hole(0.9), 200, 0).stretch, 2 / 200 ** 3, 1e-3, 'Kerr far');
+});

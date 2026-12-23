@@ -931,3 +931,29 @@ export function traceRayIn(h: Hole, k: number[], pos: number[], opts: TraceOptio
 export function pixelMomentum(frame: { u: number[]; e1: number[]; e2: number[]; e3: number[] }, n: [number, number, number]): number[] {
   return [0, 1, 2, 3].map((m) => -frame.u[m] + n[0] * frame.e1[m] + n[1] * frame.e2[m] + n[2] * frame.e3[m]);
 }
+
+/**
+ * Tides on a small body falling (nearly) radially, from the Weyl scalar Ψ₂ = −M/ρ̄³ + Q²/(ρ̄³ρ)
+ * (ρ = r + ia cos θ) plus the field's own stress and Λ: per unit length, in M⁻² (geometric units).
+ * stretch: along r (d²ξ/dτ² = stretch·ξ); squeeze: across it (d²η/dτ² = −squeeze·η). Exact for
+ * Schwarzschild (2M/r³, M/r³) and Reissner–Nordström (2M/r³ − 3Q²/r⁴, M/r³ − Q²/r⁴), for any
+ * radial fall (boosts along r leave them unchanged); with spin, the principal-frame values.
+ */
+export function tides(h: Hole, r: number, th: number): { stretch: number; squeeze: number } {
+  const c = Math.cos(th);
+  const x = r, y = -h.a * c; // ρ̄ = r − ia cos θ
+  // 1/ρ̄³
+  const m2 = x * x + y * y;
+  const ir = x / m2, ii = -y / m2; // 1/ρ̄
+  const i2r = ir * ir - ii * ii, i2i = 2 * ir * ii;
+  const i3r = i2r * ir - i2i * ii, i3i = i2r * ii + i2i * ir;
+  // 1/ρ = conj(1/ρ̄)
+  const jr = ir, ji = -ii;
+  const pr = i3r * jr - i3i * ji; // Re(1/(ρ̄³ρ))
+  const rePsi2 = -h.M * i3r + h.Q * h.Q * pr;
+  const Sigma = m2;
+  return {
+    stretch: -2 * rePsi2 - (h.Q * h.Q) / (Sigma * Sigma) + h.Lambda / 3,
+    squeeze: -rePsi2 - h.Lambda / 3,
+  };
+}

@@ -1,15 +1,16 @@
 // Play view: the UI shell (four edges that hide when idle, home with scenarios and sandbox, a
 // three-clock time bar, constants preview-then-apply, Real/What-if) around an exact
 // Kerr–Newman–de Sitter ray tracer (play-shader.js, the float32 twin of core/kerr.ts).
-import * as C from './core/index.js?v=202612232135';
-import { VERT, FRAG } from './play-shader.js?v=202612232135';
-import { FRAG2 } from './play-binary-shader.js?v=202612232135';
-import { firstRun, startTour } from './tour.js?v=202612232135';
-import { field, History, bindHistoryKeys, historyButtons } from './editor.js?v=202612232135';
-import { createMap } from './scene-map.js?v=202612232135';
-import { makeSph, sphGlsl, sphSpec, SPH_CATALOGUE } from './sph-metric.js?v=202612232135';
-import { sphFrag, SPH_UNIFORMS } from './play-sph-shader.js?v=202612232135';
-import { mountEquations } from './play-equations.js?v=202612232135';
+import * as C from './core/index.js?v=202612232301';
+import { VERT, FRAG } from './play-shader.js?v=202612232301';
+import { FRAG2 } from './play-binary-shader.js?v=202612232301';
+import { POST } from './play-post.js?v=202612232301';
+import { firstRun, startTour } from './tour.js?v=202612232301';
+import { field, History, bindHistoryKeys, historyButtons } from './editor.js?v=202612232301';
+import { createMap } from './scene-map.js?v=202612232301';
+import { makeSph, sphGlsl, sphSpec, SPH_CATALOGUE } from './sph-metric.js?v=202612232301';
+import { sphFrag, SPH_UNIFORMS } from './play-sph-shader.js?v=202612232301';
+import { mountEquations } from './play-equations.js?v=202612232301';
 
 const K = C.kerr;
 const $ = (id) => document.getElementById(id);
@@ -64,6 +65,9 @@ const state = {
   fallAng: Math.PI / 2, // launch direction: 0 straight out, π/2 east (with the spin), π straight in
   camGd: null, // the camera's geodesic while it falls
   camHeld: false, // held still while its arrow is dragged on the map
+  tough: 1e4, // the tidal pull (in g) across the 1 m camera that it survives; past it the tides tear it apart
+  torn: null, // where it was torn apart: { r, tau } (M)
+  frag: null, // its pieces since then: spread along r (x, v) and across it (y, w), relative to the camera's size
   beam: true, // starlight blueshift and beaming
   lookYaw: 0, // free look, away from the hole (rad)
   lookPitch: 0,
@@ -247,6 +251,7 @@ function initGL() {
     };
     linkProgram = link;
     progs.kerr = link(FRAG, ['uRes', 'uTanFov', 'uPix', 'uSky', 'uHole', 'uHor', 'uCam', 'uU', 'uE1', 'uE2', 'uE3', 'uPhiEsc', 'uBeam', 'uDebug', 'uEta', 'uMaxSteps', 'uDisk', 'uDiskR', 'uTime', 'uLook', 'uStars']);
+    progs.post = link(POST, ['uTex', 'uRes', 'uStretch', 'uSqueeze', 'uCrack', 'uPieces', 'uEnd', 'uFlash', 'uSeed']);
     progs.two = link(FRAG2, ['uRes', 'uTanFov', 'uPix', 'uSky', 'uCam', 'uBasis', 'uH1', 'uH2', 'uEta', 'uMaxSteps', 'uEsc', 'uDebug']);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -305,14 +310,61 @@ function target(name, w, h) {
   const tex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
+  // sampled by the end-of-fall pass (play-post.js)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   const fb = gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
   t = targets[name] = { fb, tex, w, h };
   return t;
 }
-/** put a finished frame on screen (scaled up if it is a preview) */
+/** The torn camera and the end of its fall, for the pass over the frame (null: nothing to show). */
+function fallFx() {
+  if (!falling() || !state.camGd.in) return null;
+  const end = state.fallEnded && (state.fallEnd === 'singular' || state.fallEnd === 'cauchy') ? state.fallEnd : '';
+  if (!state.torn && !end) return null;
+  const now = performance.now();
+  const f = state.frag || { x: 1, y: 1 };
+  return {
+    // shown on a log scale: the real spread runs to hundreds and the squeeze to ten-thousandths
+    stretch: 1 + 0.35 * Math.log(Math.max(1, Math.abs(f.x))) + (state.torn ? 0.015 : 0),
+    squeeze: 1 / (1 + 0.3 * Math.log(1 / Math.min(1, Math.max(Math.abs(f.y), 1e-12)))),
+    crack: state.torn ? Math.max(0, 1 - (now - state.torn.at) / 2500) : 0,
+    pieces: state.torn ? 9 : 1,
+    end: end ? Math.min(1, (now - state.endAt) / (end === 'cauchy' ? 2600 : 2200)) : 0,
+    flash: end === 'cauchy' ? 1 : 0,
+  };
+}
+let shown = null;
+let fxDone = false; // the end has been drawn to black // the frame on screen (redrawn while the end plays out)
+/** put a finished frame on screen (scaled up if it is a preview), through the end-of-fall pass if it applies */
 function present(t) {
+  shown = t;
+  const fx = progs.post ? fallFx() : null;
+  if (fx) {
+    const prev = gl.getParameter(gl.CURRENT_PROGRAM);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.useProgram(progs.post.prog);
+    const u = progs.post.u;
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, t.tex);
+    gl.uniform1i(u.uTex, 0);
+    gl.uniform2f(u.uRes, canvas.width, canvas.height);
+    gl.uniform1f(u.uStretch, fx.stretch);
+    gl.uniform1f(u.uSqueeze, fx.squeeze);
+    gl.uniform1f(u.uCrack, fx.crack);
+    gl.uniform1f(u.uPieces, fx.pieces);
+    gl.uniform1f(u.uEnd, fx.end);
+    gl.uniform1f(u.uFlash, fx.flash);
+    gl.uniform1f(u.uSeed, (state.fallFrom?.r ?? 1) % 7);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.useProgram(prev);
+    return;
+  }
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, t.fb);
   gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
   gl.blitFramebuffer(0, 0, t.w, t.h, 0, 0, canvas.width, canvas.height, gl.COLOR_BUFFER_BIT, gl.LINEAR);
@@ -471,6 +523,8 @@ function launchCamera() {
   state.fallFrom = { r: state.rM, th: state.th, ph: state.ph };
   state.fallEnded = false;
   state.fallEnd = '';
+  state.torn = null;
+  state.frag = null;
   return '';
 }
 /** The fall's plan: its proper time (M) to the end (or a few times its starting distance away, or
@@ -498,7 +552,7 @@ function fallDuration() {
   }
   return { tau: c.tau, tauH: null, end: c.end };
 }
-const SING_STOP = 0.05; // the view stops this close (in M) to a central singularity
+const SING_STOP = 1e-3; // the fall ends this close (in M) to a central singularity: r = 0, the end of its time
 function startFall() {
   beginFall();
   syncAll();
@@ -542,8 +596,18 @@ function fallStep(dtM, dTauM) {
     if (state.fallEnded || state.camHeld || !(dTauM > 0)) return;
     const o = P.H.outer;
     const wasOut = o === null || gd.y[1] >= o;
-    K.advanceProper(P.h, gd, dTauM, { rEscape: 2e5, sigmaStop: SING_STOP ** 2 });
-    if (gd.end !== 'free') { state.fallEnd = gd.end; state.fallEnded = true; }
+    // in steps short against the tidal time 1/√(tide), so the pieces of a torn camera follow
+    const opts = { rEscape: 2e5, sigmaStop: SING_STOP ** 2 };
+    let left = dTauM;
+    for (let n = 0; n < 400 && left > 0 && gd.end === 'free'; n++) {
+      const t = K.tides(P.h, gd.y[1], gd.y[2]);
+      const dt = Math.min(left, 0.03 / Math.sqrt(Math.abs(t.stretch) + Math.abs(t.squeeze) + 1e-12));
+      K.advanceProper(P.h, gd, dt, opts);
+      left -= dt;
+      tideStep(t, dt, gd);
+    }
+    if (left > 0 && gd.end === 'free') K.advanceProper(P.h, gd, left, opts);
+    if (gd.end !== 'free') { state.fallEnd = gd.end; state.fallEnded = true; state.endAt = performance.now(); syncCamera(); }
     if (wasOut && o !== null && gd.y[1] < o) {
       // across the horizon: far-away time stops meaning anything for the camera; slow down for the inside
       state.driver = 'camera';
@@ -575,6 +639,32 @@ function fallStep(dtM, dTauM) {
   }
   const y = state.camGd.y;
   placeFallingCamera(y[1], y[2], y[3]);
+}
+/**
+ * The tides on the camera over dτ (M) of its fall. Whole, it holds while the tidal pull across its
+ * 1 m stays below its toughness; past that it is torn apart, and from then on its pieces fall
+ * freely: their spacing along r follows d²ξ/dτ² = stretch·ξ and across it d²η/dτ² = −squeeze·η
+ * (geodesic deviation), starting from the camera's size at rest relative to each other.
+ */
+function tideStep(t, dt, gd) {
+  if (!state.torn) {
+    const pull = (consts().c ** 2 * Math.abs(t.stretch)) / Mm() ** 2; // m/s² across 1 m
+    if (pull > state.tough * 9.80665) {
+      state.torn = { r: gd.y[1], tau: gd.tau, at: performance.now() };
+      state.frag = { x: 1, v: 0, y: 1, w: 0 };
+      syncCamera();
+    }
+    return;
+  }
+  const f = state.frag;
+  f.v += t.stretch * f.x * dt;
+  f.x += f.v * dt;
+  f.w -= t.squeeze * f.y * dt;
+  f.y += f.w * dt;
+}
+/** where a camera this tough is torn apart, falling straight in (Schwarzschild tides, 2M/r³): r in M */
+function tearRadius() {
+  return Math.cbrt((2 * consts().c ** 2) / (Mm() ** 2 * state.tough * 9.80665));
 }
 function placeFallingCamera(r, th, ph) {
   // past a pole: (−θ, φ) is (θ, φ + π)
@@ -710,27 +800,27 @@ function syncCamera() {
     const from = { rest: 'let go at rest here', far: 'dropped from rest far away (E = 1, L = 0)', launch: `launched at ${fmt(state.fallV, 3)} c, ${fmt((state.fallAng * 180) / Math.PI, 3)}° from straight out` }[state.fallStart];
     hint = `Falling freely: ${from}, on an exact geodesic of this spacetime (the camera is a test particle; drag its arrow on the map to launch it another way). Fast past the hovering observers, the view ahead crowds forward and turns bluer and the sky behind reddens. The speed slider runs on the camera's own clock.${state.rM < 0 ? ' It is on the far side of the throat.' : ''}${!typedOn() && state.fallPlan && state.fallPlan.tauH !== null ? ' It will fall through the horizon and on inside.' : ''}`;
   }
+  if (fall && state.torn && !state.fallEnded) hint = `The tides tore the camera apart at ${fmt(state.torn.r, 3)} M, where their pull across it passed ${fmt(state.tough, 3)} g (raise the toughness, or use a bigger hole, to fall further in one piece). Its pieces fall on freely, pulled apart along r and squeezed together across it; the view is cut to show them (the cut is drawn, the stretch and squeeze are computed). ${hint}`;
   $('camHint').textContent = hint;
   $('beam').checked = state.beam;
   syncFallBanner(fall);
 }
-/** The end of a fall, said over the view (the camera stops; nothing it could see goes on). */
+/** The end of a fall, said quietly under the view once it has played out (the view itself shows it). */
 function syncFallBanner(fall) {
   const end = fall && state.fallEnded ? state.fallEnd : '';
   const tau = end ? secs((state.camGd.tau * Mm()) / consts().c) : '';
   const P = physics();
   const say = {
-    singular: ['The camera reached the singularity', `Its own clock stopped at ${tau}. Inside the horizon r = 0 is not a place in front of it but a moment ahead of it, like tomorrow: nothing passes through or comes back. The tides tore it apart just before.`],
-    cauchy: ['Stopped at the inner horizon', `After ${tau} of its own time, at r₋ = ${fmt(P.H.inner ?? 0)} M. Past here the exact solution is not trusted (light falling in behind piles up infinitely blueshifted), so the view stops.`],
-    horizon: ['Stopped just outside the horizon', `After ${tau}: a typed metric's view ends at its horizon.`],
-    core: ['Stopped at the core', `After ${tau}, near the singular core.`],
-    escaped: ['Flew off', `Past 200 000 M after ${tau} of its own time.`],
+    singular: `The end of time for the camera, ${tau} after it let go. Inside the horizon r = 0 is not a place ahead but a moment ahead, as sure as tomorrow: nothing passes through it.`,
+    cauchy: `${tau} after letting go, at the inner horizon (r₋ = ${fmt(P.H.inner ?? 0)} M): everything that will ever fall into the hole arrives at once, infinitely blueshifted. Nothing past here is trusted.`,
+    horizon: `Stopped just outside the horizon after ${tau}: a typed metric's view ends at its horizon.`,
+    core: `Stopped near the singular core after ${tau}.`,
+    escaped: `Flew off: past 200 000 M after ${tau} of its own time.`,
   }[end];
-  $('fallBanner').hidden = !say;
-  document.body.classList.toggle('fall-dead', end === 'singular');
-  if (!say) return;
-  $('fallBannerTitle').textContent = say[0];
-  $('fallBannerText').textContent = say[1];
+  const el = $('fallBanner');
+  el.hidden = !say;
+  el.classList.toggle('after', end === 'singular' || end === 'cauchy');
+  if (say) $('fallBannerText').textContent = say;
 }
 
 /** The binary: camera on a sphere round the centre of mass, z the orbit axis. */
@@ -1037,6 +1127,15 @@ function buildFields() {
     set: (v) => { state.rM = state.rM < 0 ? -v : v; clampCamera(); if (state.camMode === 'fall') launchCamera(); syncAll(); },
     show: () => km(state.rM * Mm()),
     help: 'Boyer–Lindquist r from the centre. Or scroll on the view, or drag the camera on the map.',
+  });
+  addField('camParams', {
+    id: 'tough', label: 'Camera toughness', unit: 'g', min: 0, max: 18, step: 0.01, ...LOG, lo: 1, hi: 1e18,
+    get: () => state.tough, set: (v) => { state.tough = v; if (state.camMode === 'fall' && !state.fallEnded) relaunchFall(); else syncAll(); },
+    show: () => {
+      const rb = tearRadius(), o = physics().H.outer;
+      return `torn apart about ${fmt(rb, 3)} M (${km(rb * Mm())}) from the centre${o !== null ? (rb > o ? ', outside the horizon' : ', inside the horizon') : ''}`;
+    },
+    help: 'The tidal pull across its 1 m it survives, in g (Earth gravities): about 10 000 for a sturdy instrument, 50 000 for a solid steel bar. Tides grow as 1/r³, so a small hole tears it apart long before the horizon and a giant one (Sgr A*, M87*) lets it fall in whole.',
   });
   addField('fallParams', {
     id: 'fallV', label: 'Launch speed', unit: 'c', min: 0, max: 0.999, step: 0.001, lo: 0, hi: 0.999,
@@ -1383,6 +1482,15 @@ function fallRows(tM) {
   rows.push(['Clock rate dτ/dt', Number.isFinite(rate) ? fmt(rate, 6) : 'none: far-away time t does not reach inside the horizon']);
   rows.push(['Energy E, angular momentum L', `${fmt(-(gd.in ? gd.pv : gd.pt), 6)}, ${fmt(gd.pp, 5)} M (per unit mass, conserved)`]);
   rows.push(['Its own time since letting go', secs(gd.tau * tM)]);
+  if (gd.in) {
+    const t = K.tides(physics().h, gd.y[1], gd.y[2]);
+    const pull = (consts().c ** 2 * Math.abs(t.stretch)) / Mm() ** 2;
+    rows.push(['Tides across the camera (1 m)', `${fmt(pull / 9.80665, 3)} g (it survives ${fmt(state.tough, 3)} g)`]);
+    if (state.torn) {
+      const f = state.frag;
+      rows.push(['Camera', `torn apart at ${fmt(state.torn.r, 4)} M (${km(state.torn.r * Mm())}), ${secs(state.torn.tau * tM)} after letting go; its pieces now ${fmt(Math.abs(f.x), 3)} m apart along r and squeezed to ${fmt(Math.abs(f.y), 3)} m across`]);
+    } else rows.push(['Camera', 'whole']);
+  }
   const plan = state.fallPlan;
   if (gd.in && plan && !state.fallEnded && (plan.end === 'singular' || plan.end === 'cauchy') && plan.tau > gd.tau) rows.push([plan.end === 'singular' ? 'Time left to the singularity' : 'Time left to the inner horizon', secs((plan.tau - gd.tau) * tM)]);
   return rows;
@@ -1535,7 +1643,14 @@ function syncClocks() {
 function advance(dtReal) {
   if (camInside()) {
     // inside the hole only the camera's own time runs on: far-away time has stopped meaning anything for it
-    const dTau = 10 ** state.speedLog * dtReal;
+    let dTau = 10 ** state.speedLog * dtReal;
+    // the last moments in slow motion: each second shows a fixed share of the time that is left
+    const plan = state.fallPlan, g = state.camGd;
+    if (plan && (plan.end === 'singular' || plan.end === 'cauchy') && !state.fallEnded && plan.tau > g.tau) {
+      const leftS = ((plan.tau - g.tau) * Mm()) / consts().c;
+      const floor = (2 * dtReal * SING_STOP ** 1.5 * Mm()) / consts().c;
+      dTau = Math.min(dTau, Math.max(leftS * (1 - Math.exp(-dtReal / 0.45)), floor));
+    }
     state.tauCam += dTau;
     fallStep(0, (dTau * consts().c) / Mm());
     trackDark(dtReal);
@@ -1964,7 +2079,7 @@ function showTab(t) {
 }
 
 // ---------------------------------------------------------------- undo / redo / reset, and presets
-const SCENE_KEYS = ['massSun', 'chi', 'q', 'lamMode', 'lamM2', 'rM', 'th', 'ph', 'disk', 'grid', 'band', 'starDensity', 'starBright', 'fovDeg', 'mode',
+const SCENE_KEYS = ['tough', 'massSun', 'chi', 'q', 'lamMode', 'lamM2', 'rM', 'th', 'ph', 'disk', 'grid', 'band', 'starDensity', 'starBright', 'fovDeg', 'mode',
   'two', 'q2', 'd2', 'phase', 'inspiral', 'camMode', 'beam', 'lookYaw', 'lookPitch', 'speedLog', 'driver', 'quality', 'space', 'typed', 'kT', 'fallStart', 'fallV', 'fallAng'];
 const objInit = (o) => ({ id: o.id, kind: o.kind, r0: o.r0, ph0: o.ph0, v: o.v, ang: o.ang });
 function captureScene() {
@@ -2122,13 +2237,14 @@ const SCENARIOS = [
     id: 'fall',
     title: 'Falling in',
     blurb: 'Hover, look at the blueshifted sky, then let go: through the horizon and on to the singularity.',
-    acc: ['exact', 'The camera\'s path (a free-fall geodesic), its view, aberration and the starlight\'s shift are exact, outside the horizon and inside it: both are traced in ingoing coordinates, which go smoothly through the horizon. The view stops just before the singularity.'],
+    acc: ['exact', 'The camera\'s path (a free-fall geodesic), its view, aberration and the starlight\'s shift are exact, outside the horizon and inside it: both are traced in ingoing coordinates, which go smoothly through the horizon. The tides on the camera are exact here (no spin, no charge), and so is where they tear it apart and how far its pieces part; the way the torn view is cut up on screen is drawn, not traced. The fall ends 0.001 M from the singularity.'],
     steps: [
-      { set: { two: false, massSun: 10, chi: 0, q: 0, lamMode: 'none', rM: 20, th: 1.45, ph: 0, disk: false, grid: false, beam: true, lookYaw: 0, lookPitch: 0, camMode: 'hover', speedLog: -3, driver: 'global', playing: true }, text: () => `Hovering 20 M (${km(20 * Mm())}) from a hole of 10 suns. To hold still here the camera has to fire its rockets. Its clock runs at √(1 − 2M/r) = ${fmt(Math.sqrt(1 - 2 / 20), 3)} of a far one, so the starlight it catches is ${fmt(1 / Math.sqrt(1 - 2 / 20), 3)} times bluer and ${fmt((1 / (1 - 2 / 20)) ** 2, 3)} times brighter. Stars stay points; near the shadow the lens squeezes many of them together.` },
+      { set: { two: false, tough: 1e4, massSun: 10, chi: 0, q: 0, lamMode: 'none', rM: 20, th: 1.45, ph: 0, disk: false, grid: false, beam: true, lookYaw: 0, lookPitch: 0, camMode: 'hover', speedLog: -3, driver: 'global', playing: true }, text: () => `Hovering 20 M (${km(20 * Mm())}) from a hole of 10 suns. To hold still here the camera has to fire its rockets. Its clock runs at √(1 − 2M/r) = ${fmt(Math.sqrt(1 - 2 / 20), 3)} of a far one, so the starlight it catches is ${fmt(1 / Math.sqrt(1 - 2 / 20), 3)} times bluer and ${fmt((1 / (1 - 2 / 20)) ** 2, 3)} times brighter. Stars stay points; near the shadow the lens squeezes many of them together.` },
       { set: { rM: 3 }, text: () => 'At 3 M the shadow fills half the sky for a hovering camera: any light aimed less than 90° from the hole falls in. The starlight is now 1.73 times bluer and 9 times brighter.' },
       { set: { lookYaw: 3.14159 }, text: () => 'Look away from the hole: the whole outside sky is squeezed into a cone of about 90° across and blueshifted. To look round yourself, right-drag (or Shift-drag) the view; a double-click turns you back to the hole.' },
-      { set: { lookYaw: 0, rM: 20, fallStart: 'far', camMode: 'fall' }, text: () => 'Now let go at 20 M. The camera falls freely, moving as if it had dropped from rest far away. The speed slider now runs on the camera\'s own clock. Watch the shadow: while falling it looks smaller than a hovering camera at the same place would see it, because the camera\'s own speed bends the view forward (aberration).' },
-      { set: {}, text: () => `The camera crosses the horizon after about ${secs(((2 / 3) * (20 ** 1.5 - 2 ** 1.5) / Math.sqrt(2)) * Mm() / consts().c)} of its own time and feels nothing special there; seen from far away it never gets there at all. Inside, the view slows down: r is now a time, so the singularity is ${secs((((2 / 3) * 2 ** 1.5) / Math.sqrt(2)) * Mm() / consts().c)} ahead whatever it does. The outside sky stays visible above (its light falls in after the camera), shrinking and shifting, and looking down is dark.` },
+      { set: { lookYaw: 0, rM: 20, fallStart: 'far', tough: 1e9, camMode: 'fall' }, text: () => 'Now let go at 20 M. This camera is made a billion g tough, far beyond any material, so that it reaches the horizon in one piece (the last step shows a real one). It falls freely, moving as if it had dropped from rest far away. The speed slider now runs on the camera\'s own clock. Watch the shadow: while falling it looks smaller than a hovering camera at the same place would see it, because the camera\'s own speed bends the view forward (aberration).' },
+      { set: {}, text: () => `The camera crosses the horizon after about ${secs(((2 / 3) * (20 ** 1.5 - 2 ** 1.5) / Math.sqrt(2)) * Mm() / consts().c)} of its own time and feels nothing special there; seen from far away it never gets there at all. Inside, the view slows down: r is now a time, so the singularity is ${secs((((2 / 3) * 2 ** 1.5) / Math.sqrt(2)) * Mm() / consts().c)} ahead whatever it does. The outside sky stays visible above (its light falls in after the camera), shrinking and shifting, and looking down is dark. Tides grow as 1/r³: at ${fmt(tearRadius(), 2)} M they pass even this camera's toughness and tear it apart. Its pieces part along r and are squeezed together across it, faster and faster, until r = 0 ends their time: the last moments run in slow motion.` },
+      { set: { tough: 1e4, rM: 20, camMode: 'fall' }, text: () => `A real instrument survives about 10 000 g. Here the tides pass that ${fmt(tearRadius(), 3)} M out, before the horizon: it is torn apart before it gets in. At the horizon the tides go as 1/M², so a heavier hole is gentler there. Set the mass to 4.3 million suns (Sgr A*) and fall again: the camera crosses the horizon whole and lasts until ${fmt(20.3 * (10 / 4.3e6) ** (2 / 3), 2)} M from the end.` },
     ],
   },
   {
@@ -2695,6 +2811,12 @@ function frame(now) {
   else if (!job && state.playing && (state.two || (state.disk && physics().isco !== null))) startFrame(false);
   if (binaryChanged && state.playing) { binaryChanged = false; syncParamsThrottled(now); }
   workFrame(12);
+  // the cracks and the end play out in real time, over the last finished frame
+  if (shown && glReady && !gl.isContextLost()) {
+    const fx = fallFx();
+    if (fx && (fx.crack > 0 || (fx.end > 0 && fx.end < 1) || (fx.end === 1 && !fxDone))) { present(shown); fxDone = fx.end === 1; }
+    else if (!fx) fxDone = false;
+  }
   if (mapDirty && state.mapOn) { mapDirty = false; sceneMap.draw(); syncObjectsThrottled(now); }
   requestAnimationFrame(frame);
 }

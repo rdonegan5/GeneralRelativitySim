@@ -7,7 +7,7 @@
 //
 // The far sky (stars, grid) and the blackbody colour ramp are shared with the Schwarzschild view
 // (shader.js, ported from ColonAI's black_hole.gdshader).
-import { FRAG as SCHW } from './shader.js?v=202612232135';
+import { FRAG as SCHW } from './shader.js?v=202612232301';
 
 const start = SCHW.indexOf('float hash(vec2 p)');
 const end = SCHW.indexOf('vec3 sky(vec3 d)');

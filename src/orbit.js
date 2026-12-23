@@ -1,7 +1,7 @@
 // Orbit panel: a test particle on an exact Schwarzschild geodesic, seen from above.
 // Units: rs = 1 (M = 0.5), time in rs/c.
-import { Particle, orbitFromPE, launch, classifyOrbit, exactPrecession, weakFieldPrecession, circularSpeed } from './physics.js?v=202612232135';
-import { fitCanvas, fmt } from './ui.js?v=202612232135';
+import { Particle, orbitFromPE, launch, classifyOrbit, exactPrecession, weakFieldPrecession, circularSpeed } from './physics.js?v=202612232301';
+import { fitCanvas, fmt } from './ui.js?v=202612232301';
 
 const M = 0.5;
 const DEG = 180 / Math.PI;

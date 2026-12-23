@@ -10,7 +10,7 @@
 // Geometric units (G = c = 1); any length unit, as long as M, a, Q, r share it and Λ is 1/length².
 // For a = 0 it is Reissner–Nordström–de Sitter, for Λ = 0 Kerr–Newman, for Q = 0 Kerr–de Sitter.
 
-import { polyRoots } from './linalg.js?v=202612232135';
+import { polyRoots } from './linalg.js?v=202612232301';
 
                        
             
@@ -931,4 +931,30 @@ export function traceRayIn(h      , k          , pos          , opts            
 /** The past-directed photon momentum for a pixel looking along n (outward, south, east) from a camera frame (cameraFrameIn). */
 export function pixelMomentum(frame                                                           , n                          )           {
   return [0, 1, 2, 3].map((m) => -frame.u[m] + n[0] * frame.e1[m] + n[1] * frame.e2[m] + n[2] * frame.e3[m]);
+}
+
+/**
+ * Tides on a small body falling (nearly) radially, from the Weyl scalar Ψ₂ = −M/ρ̄³ + Q²/(ρ̄³ρ)
+ * (ρ = r + ia cos θ) plus the field's own stress and Λ: per unit length, in M⁻² (geometric units).
+ * stretch: along r (d²ξ/dτ² = stretch·ξ); squeeze: across it (d²η/dτ² = −squeeze·η). Exact for
+ * Schwarzschild (2M/r³, M/r³) and Reissner–Nordström (2M/r³ − 3Q²/r⁴, M/r³ − Q²/r⁴), for any
+ * radial fall (boosts along r leave them unchanged); with spin, the principal-frame values.
+ */
+export function tides(h      , r        , th        )                                       {
+  const c = Math.cos(th);
+  const x = r, y = -h.a * c; // ρ̄ = r − ia cos θ
+  // 1/ρ̄³
+  const m2 = x * x + y * y;
+  const ir = x / m2, ii = -y / m2; // 1/ρ̄
+  const i2r = ir * ir - ii * ii, i2i = 2 * ir * ii;
+  const i3r = i2r * ir - i2i * ii, i3i = i2r * ii + i2i * ir;
+  // 1/ρ = conj(1/ρ̄)
+  const jr = ir, ji = -ii;
+  const pr = i3r * jr - i3i * ji; // Re(1/(ρ̄³ρ))
+  const rePsi2 = -h.M * i3r + h.Q * h.Q * pr;
+  const Sigma = m2;
+  return {
+    stretch: -2 * rePsi2 - (h.Q * h.Q) / (Sigma * Sigma) + h.Lambda / 3,
+    squeeze: -rePsi2 - h.Lambda / 3,
+  };
 }

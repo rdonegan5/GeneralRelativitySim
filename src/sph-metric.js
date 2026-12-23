@@ -11,8 +11,8 @@
 //
 // r may run negative when C stays positive there (C = r² + k² is the Ellis wormhole: r is the
 // proper distance through the throat and r < 0 is the far side).
-import { parse, compile, symbols, toLatex, ParseError } from './core/expr.js?v=202612232135';
-import { Jet } from './core/taylor.js?v=202612232135';
+import { parse, compile, symbols, toLatex, ParseError } from './core/expr.js?v=202612232301';
+import { Jet } from './core/taylor.js?v=202612232301';
 
 export const SPH_PARAMS = ['M', 'Q', 'Lambda', 'k'];
 const KNOWN = new Set(['r', ...SPH_PARAMS]);

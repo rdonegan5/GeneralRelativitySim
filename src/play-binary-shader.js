@@ -2,7 +2,7 @@
 // core/binarylens.ts (node tests that one: exact Schwarzschild bending with one hole, the summed
 // weak-field bend far from two). Each hole bends light by its own exact law and the pulls are
 // added; the holes stand still while a ray crosses (quasi-static). Units: total mass M = 1.
-import { SKY_GLSL } from './play-shader.js?v=202612232135';
+import { SKY_GLSL } from './play-shader.js?v=202612232301';
 
 export const FRAG2 = `#version 300 es
 precision highp float;

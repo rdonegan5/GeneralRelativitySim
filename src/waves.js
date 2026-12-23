@@ -1,8 +1,8 @@
 // Waves panel: a binary on a shrinking circular orbit (Newtonian + quadrupole radiation), the h+
 // field it sends out across its orbital plane, the chirp seen face-on, and a ring of free test
 // particles stretched by the wave. Units: total mass M = 1 (G = c = 1).
-import { Binary, gwFrequency, inspiralTime, M_SUN_S, M_SUN_KM, MPC_KM } from './physics.js?v=202612232135';
-import { fitCanvas, fmt } from './ui.js?v=202612232135';
+import { Binary, gwFrequency, inspiralTime, M_SUN_S, M_SUN_KM, MPC_KM } from './physics.js?v=202612232301';
+import { fitCanvas, fmt } from './ui.js?v=202612232301';
 
 const DT = 1; // history sample spacing (M)
 const N = 150; // map resolution
