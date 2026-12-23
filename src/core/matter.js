@@ -6,7 +6,7 @@
 // Coordinate components of T are not "energy density"; frame components are. The observer is
 // the static one (along ∂_t) where it exists, otherwise the Eulerian (normal) observer.
 
-import { symmetricEigen, eigenvalues, nullSpace } from './linalg.js?v=202612231951';
+import { symmetricEigen, eigenvalues, nullSpace } from './linalg.js?v=202612232135';
                                               
 
                                                  

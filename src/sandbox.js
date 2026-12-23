@@ -5,9 +5,9 @@
 // It is a scene editor too: click a body to select it, drag it or its velocity arrow, or type its
 // mass, kind, position and velocity in the inspector; every edit is an undoable step (editor.js
 // History) and an edited scene is written into the address, so a link reproduces it.
-import * as C from './core/index.js?v=202612231951';
-import { firstRun, startTour } from './tour.js?v=202612231951';
-import { field, History, bindHistoryKeys, historyButtons } from './editor.js?v=202612231951';
+import * as C from './core/index.js?v=202612232135';
+import { firstRun, startTour } from './tour.js?v=202612232135';
+import { field, History, bindHistoryKeys, historyButtons } from './editor.js?v=202612232135';
 
 const $ = (id) => document.getElementById(id);
 const fmt = C.fmt;
@@ -232,7 +232,7 @@ let engineNote = '';
 const after = new Map(); // seq -> what to do with that answer
 async function startEngine() {
   try {
-    worker = new Worker('src/nbody-worker.js?v=202612231951', { type: 'module' });
+    worker = new Worker('src/nbody-worker.js?v=202612232135', { type: 'module' });
     worker.onmessage = (e) => receive(e.data);
     worker.onerror = (e) => {
       console.error(e);
@@ -246,7 +246,7 @@ async function startEngine() {
   }
 }
 async function startLocal() {
-  const { createEngine } = await import('./nbody-engine.js?v=202612231951');
+  const { createEngine } = await import('./nbody-engine.js?v=202612232135');
   local = createEngine();
   if (!engineNote) engineNote = 'Integrating on the page (workers unavailable): float64, adaptive Dormand–Prince 5(4).';
   // replay what the worker never answered (same seq numbers, so their callbacks still fire)

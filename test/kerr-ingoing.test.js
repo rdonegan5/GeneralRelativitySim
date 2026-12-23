@@ -124,3 +124,22 @@ test('in and out of ingoing coordinates is the identity outside the horizon', ()
   for (let i = 0; i < 6; i++) close(back.y[i], L.y[i], 1e-10, `y[${i}]`);
   close(back.pt, L.pt, 1e-12, 'p_t');
 });
+
+test('phiShift: exact (partial fractions) matches quadrature, and is instant at the horizon', () => {
+  const simpson = (f, a, b, n = 200000) => { let s = 0; const hh = (b - a) / n; for (let i = 0; i <= n; i++) s += (i === 0 || i === n ? 1 : i % 2 ? 4 : 2) * f(a + i * hh); return (s * hh) / 3; };
+  for (const h of [{ M: 1, a: 0.9, Q: 0, Lambda: 0 }, { M: 1, a: 0.6, Q: 0.3, Lambda: 0 }, { M: 1, a: 0.5, Q: 0.4, Lambda: 1e-3 }, { M: 1, a: 0.7, Q: 0, Lambda: -1e-3 }, { M: 1, a: 1.2, Q: 0, Lambda: 0 }]) {
+    const H = K.horizons(h), Xi = 1 + (h.Lambda * h.a * h.a) / 3;
+    const Dr = (x) => K.funcs(h, x, Math.PI / 2).Dr;
+    for (const r of [(H.outer ?? 0) + 0.5, 20]) {
+      const ref = h.Lambda > 0
+        ? Xi * h.a * simpson((x) => 1 / Dr(x), (H.outer + H.cosmo) / 2, r)
+        : -Xi * h.a * simpson((u) => (u === 0 ? (h.Lambda === 0 ? 1 : 0) : 1 / (Dr(1 / u) * u * u)), 0, 1 / r);
+      assert.ok(Math.abs(K.phiShift(h, r) - ref) < 1e-8, `${JSON.stringify(h)} r=${r}: ${K.phiShift(h, r)} vs ${ref}`);
+    }
+    if (H.outer !== null) {
+      const t = performance.now();
+      for (const d of [1e-3, 1e-6, 1e-9]) assert.ok(Number.isFinite(K.phiShift(h, H.outer + d)));
+      assert.ok(performance.now() - t < 50, 'phiShift near the horizon took too long (this froze the page)');
+    }
+  }
+});

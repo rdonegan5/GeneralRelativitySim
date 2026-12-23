@@ -1,8 +1,8 @@
 // The Play view's Equations tab: the metric being traced (as a line element), the field
 // equations, the curvature and matter at the camera computed live from that metric (the
 // workbench's exact AD pipeline), and the exact SymPy formulas for its family.
-import { el, loadKatex, loadFormulas, texNode, precomputedNodes, sympyButton } from './formulas-view.js?v=202612231951';
-import { sphLatex } from './sph-metric.js?v=202612231951';
+import { el, loadKatex, loadFormulas, texNode, precomputedNodes, sympyButton } from './formulas-view.js?v=202612232135';
+import { sphLatex } from './sph-metric.js?v=202612232135';
 
 const LINE = {
   schwarzschild: ['ds^2 = -\\left(1-\\frac{2M}{r}\\right)dt^2 + \\frac{dr^2}{1-\\frac{2M}{r}} + r^2\\,d\\Omega^2', ''],

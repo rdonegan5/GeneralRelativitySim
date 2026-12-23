@@ -10,7 +10,7 @@
 // Geometric units (G = c = 1); any length unit, as long as M, a, Q, r share it and Λ is 1/length².
 // For a = 0 it is Reissner–Nordström–de Sitter, for Λ = 0 Kerr–Newman, for Q = 0 Kerr–de Sitter.
 
-import { polyRoots } from './linalg.js?v=202612231951';
+import { polyRoots } from './linalg.js?v=202612232135';
 
                        
             
@@ -646,13 +646,14 @@ export function rayDerivsIn(h      , pv        , pp        , y                  
   out[5] = -dNth / (2 * Sigma) + (N * (-2 * a * a * c * s)) / (2 * Sigma * Sigma);
 }
 
-function simpson(f                       , a        , b        , tol        , depth = 0, fa = f(a), fb = f(b), fm = f((a + b) / 2))         {
+/** adaptive Simpson; maxDepth bounds the work (2^maxDepth evaluations at worst) */
+function simpson(f                       , a        , b        , tol        , maxDepth = 22, depth = 0, fa = f(a), fb = f(b), fm = f((a + b) / 2))         {
   const m = (a + b) / 2, lm = (a + m) / 2, rm = (m + b) / 2;
   const flm = f(lm), frm = f(rm);
   const whole = ((b - a) / 6) * (fa + 4 * fm + fb);
   const left = ((m - a) / 6) * (fa + 4 * flm + fm), right = ((b - m) / 6) * (fm + 4 * frm + fb);
-  if (depth > 40 || Math.abs(left + right - whole) < 15 * tol) return left + right + (left + right - whole) / 15;
-  return simpson(f, a, m, tol / 2, depth + 1, fa, fm, flm) + simpson(f, m, b, tol / 2, depth + 1, fm, fb, frm);
+  if (depth >= maxDepth || Math.abs(left + right - whole) < 15 * tol) return left + right + (left + right - whole) / 15;
+  return simpson(f, a, m, tol / 2, maxDepth, depth + 1, fa, fm, flm) + simpson(f, m, b, tol / 2, maxDepth, depth + 1, fm, fb, frm);
 }
 
 /**
@@ -664,15 +665,106 @@ function simpson(f                       , a        , b        , tol        , de
 export function phiShift(h      , r        )         {
   if (h.a === 0) return 0;
   const Xi = 1 + (h.Lambda * h.a * h.a) / 3;
-  const Dr = (x        ) => funcs(h, x, Math.PI / 2).Dr;
   const H = horizons(h);
+  // exact: Δr is a polynomial (degree 2 without Λ, 4 with), so ∫dr/Δr = Σ ln(r − rᵢ)/Δr′(rᵢ) over its
+  // roots (real or complex). Numerical quadrature here took seconds a call just outside a horizon,
+  // where 1/Δr has its pole, and froze the page as a falling camera reached it.
+  const F = deltaPrimitive(h);
+  if (F) {
+    if (h.Lambda > 0 && H.cosmo !== null) {
+      const r0 = H.outer !== null ? (H.outer + H.cosmo) / 2 : H.cosmo / 2;
+      return Xi * h.a * (F(r) - F(r0));
+    }
+    // −Ξa ∫_r^∞ = Ξa (F(r) − F(∞)), and F(∞) = 0: the residues sum to zero, so the logarithms cancel far away
+    return Xi * h.a * F(r);
+  }
+  // (nearly) a double root, an extremal hole: quadrature, with a bounded tolerance
+  const Dr = (x        ) => funcs(h, x, Math.PI / 2).Dr;
   if (h.Lambda > 0 && H.cosmo !== null) {
     const r0 = H.outer !== null ? (H.outer + H.cosmo) / 2 : H.cosmo / 2;
-    return Xi * h.a * simpson((x) => 1 / Dr(x), r0, r, 1e-12);
+    return Xi * h.a * simpson((x) => 1 / Dr(x), r0, r, 1e-9, 22);
   }
   // ∫_r^∞ dr/Δr = ∫_0^{1/r} du / (Δr u²), and Δr u² → 1 (Λ = 0) or ∞ (Λ < 0) as u → 0
   const g = (u        ) => (u === 0 ? (h.Lambda === 0 ? 1 : 0) : 1 / (Dr(1 / u) * u * u));
-  return -Xi * h.a * simpson(g, 0, 1 / r, 1e-12);
+  return -Xi * h.a * simpson(g, 0, 1 / r, 1e-9, 22);
+}
+
+/**
+ * A primitive of 1/Δr (Δr at the equator: −Λ/3 r⁴ + (1 − Λa²/3) r² − 2Mr + a² + Q²) by partial
+ * fractions over its roots: F(r) = Re Σ ln(r − rᵢ)/Δr′(rᵢ) (ln|r − rᵢ| for a real root). null when
+ * two roots (nearly) coincide, where the fractions lose their precision.
+ */
+const primCache = new Map                                        ();
+function deltaPrimitive(h      )                                 {
+  const key = `${h.M},${h.a},${h.Q},${h.Lambda}`;
+  if (primCache.has(key)) return primCache.get(key) ;
+  const { M, a, Q, Lambda: L } = h;
+  const M0 = Math.abs(M) || 1;
+  // coefficients, highest power first
+  const co = L === 0 ? [1, -2 * M, a * a + Q * Q] : [-L / 3, 0, 1 - (L * a * a) / 3, -2 * M, a * a + Q * Q];
+  const roots = rootsOf(co);
+  let F                                 = null;
+  // residues 1/Δr′(rᵢ) = 1/(lead · Π (rᵢ − rⱼ))
+  const res                     = [];
+  let ok = true;
+  for (let i = 0; i < roots.length; i++) {
+    let pr = co[0], pi = 0;
+    for (let j = 0; j < roots.length; j++) {
+      if (j === i) continue;
+      const dr = roots[i][0] - roots[j][0], di = roots[i][1] - roots[j][1];
+      if (Math.hypot(dr, di) < 1e-4 * M0) ok = false;
+      [pr, pi] = [pr * dr - pi * di, pr * di + pi * dr];
+    }
+    const m2 = pr * pr + pi * pi;
+    res.push([pr / m2, -pi / m2]);
+  }
+  if (ok) {
+    F = (r        ) => {
+      let s = 0;
+      for (let i = 0; i < roots.length; i++) {
+        const xr = r - roots[i][0], xi = -roots[i][1];
+        const lr = Math.log(Math.hypot(xr, xi)), li = Math.abs(xi) < 1e-14 * M0 ? 0 : Math.atan2(xi, xr);
+        s += res[i][0] * lr - res[i][1] * li;
+      }
+      return s;
+    };
+  }
+  if (primCache.size > 64) primCache.clear();
+  primCache.set(key, F);
+  return F;
+}
+
+/** All roots of a real polynomial (coefficients highest first) as [re, im]: Durand–Kerner, then Newton polish. */
+function rootsOf(co          )                     {
+  const n = co.length - 1;
+  const c = co.map((x) => x / co[0]);
+  const ev = (zr        , zi        ) => {
+    let pr = 1, pi = 0;
+    for (let k = 1; k <= n; k++) [pr, pi] = [pr * zr - pi * zi + c[k], pr * zi + pi * zr];
+    return [pr, pi];
+  };
+  const R = 1 + Math.max(...c.slice(1).map(Math.abs));
+  let z                     = Array.from({ length: n }, (_, k) => [R * 0.9 * Math.cos(0.4 + (2 * Math.PI * k) / n), R * 0.9 * Math.sin(0.4 + (2 * Math.PI * k) / n)]);
+  for (let it = 0; it < 500; it++) {
+    let moved = 0;
+    const next = z.map((zi, i) => {
+      const [fr, fi] = ev(zi[0], zi[1]);
+      let dr = 1, di = 0;
+      for (let j = 0; j < n; j++) {
+        if (j === i) continue;
+        const xr = zi[0] - z[j][0], xi = zi[1] - z[j][1];
+        [dr, di] = [dr * xr - di * xi, dr * xi + di * xr];
+      }
+      const m2 = dr * dr + di * di || 1e-300;
+      const qr = (fr * dr + fi * di) / m2, qi = (fi * dr - fr * di) / m2;
+      moved = Math.max(moved, Math.hypot(qr, qi) / (1 + Math.hypot(zi[0], zi[1])));
+      return [zi[0] - qr, zi[1] - qi]                    ;
+    });
+    z = next;
+    if (moved < 1e-15) break;
+  }
+  // real roots come out with a tiny imaginary part: snap them to the axis
+  return z.map(([re, im]) => (Math.abs(im) < 1e-9 * (1 + Math.abs(re)) ? [re, 0] : [re, im])                    );
 }
 
 /**

@@ -1,8 +1,8 @@
 // Metric workbench UI. All maths lives in ./core (pure TypeScript core, built to JS);
 // this file only reads inputs, calls the core and draws the results.
-import * as C from './core/index.js?v=202612231951';
-import { firstRun, startTour } from './tour.js?v=202612231951';
-import { loadFormulas, formulasNow, loadKatex, precomputedNodes, sympyButton } from './formulas-view.js?v=202612231951';
+import * as C from './core/index.js?v=202612232135';
+import { firstRun, startTour } from './tour.js?v=202612232135';
+import { loadFormulas, formulasNow, loadKatex, precomputedNodes, sympyButton } from './formulas-view.js?v=202612232135';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, attrs = {}, ...kids) => {

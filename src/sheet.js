@@ -1,7 +1,7 @@
 // Rubber-sheet panel: Flamm's paraboloid seen from the side, with the particle's orbit on it.
 // Units: rs = 1.
-import { embeddingHeight, properRadialDistance } from './physics.js?v=202612231951';
-import { fitCanvas, fmt } from './ui.js?v=202612231951';
+import { embeddingHeight, properRadialDistance } from './physics.js?v=202612232135';
+import { fitCanvas, fmt } from './ui.js?v=202612232135';
 
 export function createSheet(canvas) {
   const EL = 0.42; // viewing elevation (rad)
