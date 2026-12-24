@@ -5,7 +5,7 @@
 // Commands: load {bodies, opts, track, ghost, t}, add {body | bodies, trackWith}, remove {id},
 // set {id, body: {m, kind, x, v, R, name}} (edit one body, keep the rest), opts {opts},
 // ghost {on}, run {until, budget}. Every answer is a snapshot of the whole state.
-import { PNSim } from './core/index.js?v=202612232301';
+import { PNSim } from './core/index.js?v=202612232349';
 
 export function createEngine() {
   let sim = new PNSim();

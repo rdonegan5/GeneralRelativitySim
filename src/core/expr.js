@@ -7,7 +7,7 @@
 // The same AST is compiled to a jet function (numbers + exact derivatives), printed as
 // SymPy source (for the exact-formula worker) and printed as LaTeX (for display).
 
-import * as J from './taylor.js?v=202612232301';
+import * as J from './taylor.js?v=202612232349';
                                            
 
                   

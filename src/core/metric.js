@@ -3,11 +3,11 @@
 // expressions (geometric units, G = c = 1, lengths in metres unless a preset says otherwise).
 // compileMetric checks every name and builds a function x ↦ g(x) on jets of any order.
 
-import { parse, compile, symbols, ParseError, toSympy, asciiName } from './expr.js?v=202612232301';
+import { parse, compile, symbols, ParseError, toSympy, asciiName } from './expr.js?v=202612232349';
                                                      
-import { Jet, asJet } from './taylor.js?v=202612232301';
+import { Jet, asJet } from './taylor.js?v=202612232349';
                                            
-import { symmetricEigen } from './linalg.js?v=202612232301';
+import { symmetricEigen } from './linalg.js?v=202612232349';
 
                                                        
 
