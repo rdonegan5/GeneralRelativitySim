@@ -100,6 +100,27 @@ const SCENARIOS = [
     track: [[1, 2]], ghost: false, speed: () => C.petersTime(G0, c0, 1.4 * M_SUN, 1.4 * M_SUN, 1.5e5) / 60, span: 2.2e5, rtol: 1e-10,
   },
   {
+    id: 'earthmoon',
+    title: 'Earth and Moon',
+    text: 'The Earth and its Moon, real masses and orbit: the Moon goes round once in about 27 days. Relativity turns its orbit by only about 0.00005″ a month, so the readings show Newton\'s orbit. Energy is kept to a few parts in ten million over a century. Drag either body to change its velocity.',
+    bodies: () => C.earthMoon(G0, c0).map((b) => ({ ...b })),
+    track: [[1, 2]], ghost: false, speed: 2e6, span: 2.6 * C.MOON.a, rtol: 1e-10,
+  },
+  {
+    id: 'sunearth',
+    title: 'Sun and Earth',
+    text: 'The Sun and the Earth on Earth\'s real orbit: one year is about 365.26 days. The Earth\'s orbit turns by about 3.8″ a century from general relativity, too small to see here. The Sun wobbles round the pair\'s centre of mass by about 450 km.',
+    bodies: () => C.sunEarth(G0, c0).map((b) => ({ ...b })),
+    track: [[1, 2]], ghost: false, speed: 2e6, span: 1.2 * AU, rtol: 1e-10,
+  },
+  {
+    id: 'binarybh',
+    title: 'Two black holes spiral together',
+    text: 'Two black holes of 10 suns each, 10 000 km apart, on a circular orbit. They lose energy to gravitational waves, so the orbit shrinks; the readings compare the shrink rate with Peters\' formula. About 28 hours of simulated time pass before they touch, which takes about a minute here. The 1PN and 2.5PN terms are good to about 1 % at this separation, so the view is labelled Approximate. What happens at the merger is not modelled.',
+    bodies: () => C.binaryBH(G0, c0).map((b) => ({ ...b })),
+    track: [[1, 2]], ghost: false, speed: () => C.petersTime(G0, c0, 10 * M_SUN, 10 * M_SUN, 1e7) / 60, span: 2.4e7, rtol: 1e-9,
+  },
+  {
     id: 'flyby',
     title: 'A black hole through a disk',
     text: 'A black hole of 10 suns with a disk of test particles (they feel gravity but have none), and a second hole of 4 suns passing by at 12% of the speed of light, just outside the disk. Its tides tear the outer rings into arms; some particles are captured by the passing hole. Particles that come within 4GM/c² of a hole are swallowed.',

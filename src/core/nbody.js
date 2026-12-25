@@ -21,6 +21,9 @@
 //
 // Bodies with m = 0 are test particles: they move in the field and do not source it.
 
+import { toGeodesic, fromGeodesic, geoStep, geoConstants } from './probes.js?v=202612232349';
+                                           
+
                          
             
                   
@@ -430,6 +433,10 @@ export function periapsisState(Gm        , a        , e        ) {
                               
                                                         
                 
+                                                                                                                   
+                     
+                                                              
+                    
  
                            
             
@@ -494,7 +501,7 @@ export class PNSim {
           nextId = 1;
 
   constructor(o                      = {}) {
-    this.o = { G: 6.6743e-11, c: 299792458, pn1: true, rr: true, rtol: 1e-10, tree: 'auto', theta: 0.5, ...o };
+    this.o = { G: 6.6743e-11, c: 299792458, pn1: true, rr: true, rtol: 1e-10, tree: 'auto', theta: 0.5, geodesic: false, switchRs: 20, ...o };
   }
 
   setOptions(o                     )       {
@@ -718,12 +725,91 @@ export class PNSim {
         if (this.h < 1e-12 * Math.max(Math.abs(this.t), 1)) break; // stuck: a singular approach
         continue;
       }
+      if (this.o.geodesic) this.syncProbes();
       this.collide();
       this.observe();
       if (this.onStep) this.onStep();
       if (budgetMs < Infinity && (s & 15) === 0 && Date.now() - t0 > budgetMs) break;
     }
     return this.t >= tEnd;
+  }
+
+  /** Test particles that are parked on a hole's geodesic (their state is written over after every step). */
+  parked = new Map                                                                                                         ();
+  /** counts for the readout: parks, unparks, captures, and the largest PN-vs-geodesic energy mismatch at a handover */
+  probeStats = { parks: 0, unparks: 0, captures: 0, maxMismatch: 0 };
+
+  /**
+   * The hybrid switch (opt-in, o.geodesic). A test particle inside switchRs·rs of its nearest black hole is
+   * parked: its state is then the hole-frame Schwarzschild geodesic (core/probes.ts), advanced to the
+   * current time and written back into the PN state after every step, so heavy bodies are unaffected (test
+   * particles do not source the field). It is handed back to the PN integration once it is outside
+   * 1.5·switchRs·rs and moving out. The hole is taken as fixed during a passage (valid while it moves slowly);
+   * the handover mismatch is the PN-side geodesic energy minus the parked one, a measure of the 1PN seam error.
+   */
+          syncProbes()       {
+    const { G, c } = this.o;
+    const R = this.o.switchRs ?? 20;
+    const n = this.n, y = this.y;
+    for (let i = 0; i < n; i++) {
+      if (this.m[i] !== 0) continue;
+      const id = this.ids[i];
+      let p = this.parked.get(id);
+      // the hole: the parked one, or the nearest black hole
+      let jb = -1;
+      if (p) jb = this.ids.indexOf(p.hole);
+      if (jb < 0) {
+        let best = Infinity;
+        for (let j = 0; j < n; j++) {
+          if (j === i || this.kind[j] !== 'bh' || this.m[j] <= 0) continue;
+          const d = Math.hypot(y[3 * i] - y[3 * j], y[3 * i + 1] - y[3 * j + 1], y[3 * i + 2] - y[3 * j + 2]);
+          if (d < best) { best = d; jb = j; }
+        }
+        if (jb < 0) { if (p) this.parked.delete(id); continue; }
+      }
+      const M = this.m[jb], rs = (2 * G * M) / (c * c);
+      const hx = [y[3 * jb], y[3 * jb + 1], y[3 * jb + 2]];
+      const hv = [y[3 * n + 3 * jb], y[3 * n + 3 * jb + 1], y[3 * n + 3 * jb + 2]];
+      const x = [y[3 * i] - hx[0], y[3 * i + 1] - hx[1], y[3 * i + 2] - hx[2]];
+      const v = [y[3 * n + 3 * i] - hv[0], y[3 * n + 3 * i + 1] - hv[1], y[3 * n + 3 * i + 2] - hv[2]];
+      const dist = Math.hypot(x[0], x[1], x[2]);
+      if (!p) {
+        if (dist > R * rs) continue;
+        let g;
+        try { g = toGeodesic(x, v, G, M, c); } catch { continue; } // radial or too fast: stays on the PN side
+        p = { hole: this.ids[jb], geo: g.state, e1: g.e1, e2: g.e2, t0: this.t, rs, M, mismatch: 0 };
+        this.parked.set(id, p);
+        this.probeStats.parks++;
+        continue; // the PN state this step is already the handover point
+      }
+      // parked: the PN-side state of this step, against the geodesic
+      const pnE = geoConstants(toGeodesic(x, v, G, M, c).state, rs).E;
+      const geoE = geoConstants(p.geo, rs).E;
+      p.mismatch = Math.max(p.mismatch, Math.abs(pnE - geoE) / Math.abs(geoE));
+      this.probeStats.maxMismatch = Math.max(this.probeStats.maxMismatch, p.mismatch);
+      // advance the geodesic to the current time (its T is c·(t − t0), as the hole is taken at rest)
+      const target = c * (this.t - p.t0);
+      let guard = 0;
+      while (p.geo.T < target && guard++ < 1e6) p.geo = geoStep(p.geo, rs, 0.01 * p.geo.r);
+      if (p.geo.r < 2 * rs) {
+        // captured: the hole swallows it, as the PN collision rule does
+        this.parked.delete(id);
+        this.probeStats.captures++;
+        this.join(i, jb);
+        return;
+      }
+      if (p.geo.r > R * 1.5 * rs && p.geo.rd > 0) {
+        this.parked.delete(id);
+        this.probeStats.unparks++;
+        continue; // the PN state takes over from the next step (it was written at the last step)
+      }
+      const out = fromGeodesic(p.geo, rs, G, M, c, p.e1, p.e2);
+      for (let d = 0; d < 3; d++) {
+        y[3 * i + d] = hx[d] + out.x[d];
+        y[3 * n + 3 * i + d] = hv[d] + out.v[d];
+      }
+      this.fsal = false;
+    }
   }
 
           collide()       {
