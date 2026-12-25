@@ -63,7 +63,7 @@ A full-screen black hole with **mass, spin, charge and a cosmological constant**
 
 ## Many bodies (`sandbox.html`)
 
-Stars and black holes moving under each other's gravity with Einstein's first corrections: the 1PN Einstein–Infeld–Hoffmann equations (precession) and the 2.5PN radiation reaction (pairs spiralling in as they give off gravitational waves), integrated in a Web Worker with an adaptive Dormand–Prince step. Scenarios include Mercury, the S2 star round Sgr A*, a neutron-star binary and **600 stars round Sgr A\***.
+Stars and black holes moving under each other's gravity with Einstein's first corrections: the 1PN Einstein–Infeld–Hoffmann equations (precession) and the 2.5PN radiation reaction (pairs spiralling in as they give off gravitational waves), integrated in a Web Worker with an adaptive Dormand–Prince step. Scenarios include Mercury, the S2 star round Sgr A*, a neutron-star binary and **300 stars round Sgr A\*** (the v1 cap is 300 bodies).
 
 From 512 masses up the Newtonian pull comes from a **Barnes–Hut octree** (monopole + quadrupole, opening angle 0.5, in double precision): about 5× faster than the exact sum at 4000 masses, with a typical error of 5 × 10⁻⁴ of each body's pull. The relativistic terms are then added for near pairs only, those pulling at least 10⁻³ of a body's total. The page says when the tree is on ("Approximate: 1PN + 2.5PN, tree"). Below 512 masses, or with any negative mass, every pair is summed exactly.
 

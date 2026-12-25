@@ -100,6 +100,27 @@ const SCENARIOS = [
     track: [[1, 2]], ghost: false, speed: () => C.petersTime(G0, c0, 1.4 * M_SUN, 1.4 * M_SUN, 1.5e5) / 60, span: 2.2e5, rtol: 1e-10,
   },
   {
+    id: 'earthmoon',
+    title: 'Earth and Moon',
+    text: 'The Earth and its Moon, real masses and orbit: the Moon goes round once in about 27 days. Relativity turns its orbit by only about 0.00005″ a month, so the readings show Newton\'s orbit. Energy is kept to a few parts in ten million over a century. Drag either body to change its velocity.',
+    bodies: () => C.earthMoon(G0, c0).map((b) => ({ ...b })),
+    track: [[1, 2]], ghost: false, speed: 2e6, span: 2.6 * C.MOON.a, rtol: 1e-10,
+  },
+  {
+    id: 'sunearth',
+    title: 'Sun and Earth',
+    text: 'The Sun and the Earth on Earth\'s real orbit: one year is about 365.26 days. The Earth\'s orbit turns by about 3.8″ a century from general relativity, too small to see here. The Sun wobbles round the pair\'s centre of mass by about 450 km.',
+    bodies: () => C.sunEarth(G0, c0).map((b) => ({ ...b })),
+    track: [[1, 2]], ghost: false, speed: 2e6, span: 1.2 * AU, rtol: 1e-10,
+  },
+  {
+    id: 'binarybh',
+    title: 'Two black holes spiral together',
+    text: 'Two black holes of 10 suns each, 10 000 km apart, on a circular orbit. They lose energy to gravitational waves, so the orbit shrinks; the readings compare the shrink rate with Peters\' formula. About 28 hours of simulated time pass before they touch, which takes about a minute here. The 1PN and 2.5PN terms are good to about 1 % at this separation, so the view is labelled Approximate. What happens at the merger is not modelled.',
+    bodies: () => C.binaryBH(G0, c0).map((b) => ({ ...b })),
+    track: [[1, 2]], ghost: false, speed: () => C.petersTime(G0, c0, 10 * M_SUN, 10 * M_SUN, 1e7) / 60, span: 2.4e7, rtol: 1e-9,
+  },
+  {
     id: 'flyby',
     title: 'A black hole through a disk',
     text: 'A black hole of 10 suns with a disk of test particles (they feel gravity but have none), and a second hole of 4 suns passing by at 12% of the speed of light, just outside the disk. Its tides tear the outer rings into arms; some particles are captured by the passing hole. Particles that come within 4GM/c² of a hole are swallowed.',
@@ -122,15 +143,15 @@ const SCENARIOS = [
   },
   {
     id: 'cluster',
-    title: '600 stars round Sgr A*',
-    text: 'Six hundred stars of 0.5 to 20 suns on random tilted ellipses round the Milky Way\'s central black hole, 1000 to 20 000 AU out, as in the real nuclear star cluster. Each orbit turns (most slowly; the inner, eccentric ones fastest) and the stars tug at each other. With this many masses the sums go through a Barnes–Hut tree: far-off groups of stars pull as one, which is labelled Approximate. The readings follow the star closest in.',
+    title: '300 stars round Sgr A*',
+    text: 'Two hundred and ninety-nine stars of 0.5 to 20 suns on random tilted ellipses round the Milky Way\'s central black hole, 1000 to 20 000 AU out, as in the real nuclear star cluster. Each orbit turns (most slowly; the inner, eccentric ones fastest) and the stars tug at each other. The sandbox holds 300 bodies in v1, so this is the full cluster that fits; every pull is summed exactly (the tree starts at 512 masses). The readings follow the star closest in.',
     bodies: () => {
       const M = 4.261e6 * M_SUN;
       let seed = 11;
       const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
       const list = [{ id: 1, m: M, x: [0, 0, 0], v: [0, 0, 0], kind: 'bh', name: 'Sgr A*' }];
       let inner = null;
-      for (let i = 0; i < 600; i++) {
+      for (let i = 0; i < 299; i++) {
         const a = AU * 1000 * Math.exp(Math.log(20) * rnd());
         const e = 0.9 * Math.sqrt(rnd());
         const inc = Math.acos(2 * rnd() - 1) * 0.35, Om = 2 * Math.PI * rnd(), w = 2 * Math.PI * rnd(), Mn = 2 * Math.PI * rnd();
@@ -477,7 +498,12 @@ function editBody(id, patch, label = '') {
   return '';
 }
 
+/** Bodies still allowed in v1 (MAX_BODIES_V1); a message says so when a placement is refused. */
+const roomLeft = () => Math.max(0, C.MAX_BODIES_V1 - bodiesNow().length);
+const refuse = (what) => say(`The sandbox holds ${C.MAX_BODIES_V1} bodies in v1 (a worker version is planned). Delete one to add ${what}.`);
+
 function addBody(p, vel, test) {
+  if (roomLeft() < 1) { refuse('another body'); return; }
   const mKg = (state.neg && state.mode === 'whatif' ? -1 : 1) * state.newM * M_SUN;
   const body = test
     ? { m: 0, kind: 'test', x: [p[0], p[1], 0], v: [vel[0], vel[1], 0] }
@@ -498,11 +524,15 @@ function addBody(p, vel, test) {
 function addRing(p) {
   const c = circularAt(p);
   if (!c) return;
+  const room = roomLeft();
+  if (room < 1) { refuse('a ring'); return; }
+  const N = Math.min(48, room);
+  if (N < 48) say(`Only ${N} particles fit: the sandbox holds ${C.MAX_BODIES_V1} bodies in v1.`);
   const { d } = c;
   const vd = velocityOf(d.id);
   const bodies = [];
-  for (let j = 0; j < 48; j++) {
-    const a = (2 * Math.PI * j) / 48;
+  for (let j = 0; j < N; j++) {
+    const a = (2 * Math.PI * j) / N;
     const x = [d.x[0] + d.r * Math.cos(a), d.x[1] + d.r * Math.sin(a)];
     bodies.push({ m: 0, kind: 'test', x: [x[0], x[1], 0], v: [vd[0] - c.vc * Math.sin(a), vd[1] + c.vc * Math.cos(a), 0] });
   }
@@ -521,6 +551,7 @@ function deleteBody(id) {
 function duplicateBody(id) {
   const b = bodyById(id);
   if (!b) return;
+  if (roomLeft() < 1) { refuse('a copy'); return; }
   const att = dominant(b.x, b.id);
   let x, v;
   if (att && Math.abs(att.m) >= Math.abs(b.m)) {

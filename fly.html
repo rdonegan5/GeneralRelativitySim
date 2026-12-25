@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fly — General Relativity Simulator</title>
+  <meta name="description" content="Fly a free camera through a many-body scene: aberration, Doppler shift, lensing of every body and each body's clock. Experimental (Stage B of the sandbox)." />
+  <style>
+    html, body { margin: 0; height: 100%; background: #04050a; color: #dfe6f3; font: 14px/1.4 system-ui, sans-serif; overflow: hidden; }
+    #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+    .panel { position: fixed; background: rgba(8, 10, 18, 0.82); border: 1px solid #22283a; border-radius: 10px; padding: 10px 12px; backdrop-filter: blur(6px); }
+    #left { left: 12px; top: 12px; width: 230px; }
+    #right { right: 12px; top: 12px; width: 260px; }
+    #bottom { left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 24px); }
+    h1 { font-size: 15px; margin: 0 0 8px; }
+    h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: #8c97b3; margin: 10px 0 6px; }
+    button { background: #151b2b; color: #dfe6f3; border: 1px solid #2c3550; border-radius: 6px; padding: 5px 8px; font: inherit; cursor: pointer; }
+    button:hover { border-color: #5b6a93; }
+    button[aria-current="true"] { border-color: #e0b04a; color: #f5d27a; }
+    .grid { display: flex; flex-wrap: wrap; gap: 5px; }
+    .row { display: flex; justify-content: space-between; gap: 8px; margin: 2px 0; }
+    .row span { color: #8c97b3; }
+    .row b { font-variant-numeric: tabular-nums; }
+    .hint { color: #8c97b3; font-size: 12px; margin: 6px 0 0; }
+    .label-ok { color: #9fd6a8; } .label-approx { color: #e8c27a; }
+    input[type=range] { width: 160px; }
+    a { color: #8fb8ff; }
+  </style>
+</head>
+<body>
+  <canvas id="view" aria-label="Free-camera view of the bodies. Keys: W A S D to fly, Q and E down and up, Space pauses. Drag to look. Wheel changes your speed."></canvas>
+
+  <aside id="left" class="panel">
+    <h1>Fly</h1>
+    <p class="hint">Free camera through the many-body sandbox. Stage B: experimental.</p>
+    <h2>Scene</h2>
+    <div id="scenes" class="grid"></div>
+    <h2>Place a body</h2>
+    <p class="hint">Dropped half a distance to the nearest body, on a circular orbit about the heaviest one.</p>
+    <div id="palette" class="grid"></div>
+    <p id="palNote" class="hint" role="status"></p>
+    <h2>Time</h2>
+    <div class="row"><span>scale</span><b id="hudScale">–</b></div>
+    <input id="scale" type="range" min="0" max="8" step="0.1" aria-label="Simulated seconds per second, logarithmic" />
+    <div class="row"><span>simulated</span><b id="hudTime">–</b></div>
+    <div class="grid" style="margin-top:6px">
+      <button id="pauseBtn">Pause</button>
+      <button id="resetBtn">Reset scene</button>
+    </div>
+    <h2>Quality</h2>
+    <select id="res" aria-label="Render scale">
+      <option value="0.5">Half resolution</option>
+      <option value="0.75" selected>Three-quarter</option>
+      <option value="1">Full</option>
+    </select>
+  </aside>
+
+  <aside id="right" class="panel">
+    <h2>Camera</h2>
+    <div class="row"><span>flight speed</span><b id="hudSpeed">–</b></div>
+    <div class="row"><span></span><b id="hudSpeedRead">–</b></div>
+    <div class="row"><span>nearest body</span><b id="hudNear">–</b></div>
+    <h2>Clocks <span class="label-approx">(Approximate)</span></h2>
+    <div id="hudClocks"></div>
+    <p class="hint">Each row: dτ/dt, the rate of that clock against the time of the whole scene. 1 means no slowing.</p>
+    <h2>Model</h2>
+    <div class="row"><span>bodies</span><b id="hudBodies">–</b></div>
+    <div class="row"><span>PN parameters</span><b id="hudPN">–</b></div>
+    <p class="hint">
+      <span class="label-ok">Exact:</span> aberration and Doppler from your own velocity (special relativity).<br />
+      <span class="label-approx">Approximate:</span> lensing sums each body's pull; motion is the 1PN + 2.5PN engine; clocks use the weak-field potential.<br />
+      Black holes are dark discs of radius 2GM/c². Test particles are not drawn yet.
+    </p>
+  </aside>
+
+  <div id="bottom" class="panel">
+    <span class="hint">W A S D fly · Q E down/up · drag to look · wheel for speed</span>
+  </div>
+
+  <script type="module" src="src/fly.js?v=202612232349"></script>
+</body>
+</html>
